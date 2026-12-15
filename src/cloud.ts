@@ -91,6 +91,7 @@ export function connect(
           return
         }
         show({
+          homeName: typeof access.homeName === 'string' ? access.homeName.trim() : undefined,
           names: [access.names[0], access.names[1]],
           uids: access.uids,
           uid: user.uid,

@@ -44,6 +44,7 @@ import {
   type RecordOf,
   type Save,
 } from './finance'
+import { GuideButton } from './Guide'
 import type { Session } from './session'
 import { Editor, type Edit } from './Editor'
 
@@ -68,11 +69,11 @@ function Badge({ pair: [Icon, color] }: { pair: [LucideIcon, string] }) {
     </span>
   )
 }
-export function Brand() {
+export function Brand({ name }: { name?: string }) {
   return (
     <div className="brand">
-      <img src={import.meta.env.BASE_URL + 'guaulet.svg'} alt="" width="39" height="39" />
-      Guaulet del Mar
+      <img src={import.meta.env.BASE_URL + 'paw.svg'} alt="" width="39" height="39" />
+      <span>{name || document.title}</span>
     </div>
   )
 }
@@ -494,7 +495,7 @@ export function HomeApp({ session }: { session: Session }) {
     <>
       <header>
         <div className="wrap top">
-          <Brand />
+          <Brand name={session.homeName} />
           <nav>
             {pages.map((label, i) => {
               const Icon = icons[i]
@@ -515,6 +516,7 @@ export function HomeApp({ session }: { session: Session }) {
               {!demo && online && !failed && <Check size={14} />}
               {demo ? 'Demo' : failed || !online ? 'Sin conexión' : data ? 'En línea' : 'Cargando'}
             </span>
+            <GuideButton />
             <button
               aria-label="Cuenta del hogar"
               aria-expanded={account}
@@ -555,7 +557,7 @@ export function HomeApp({ session }: { session: Session }) {
       </header>
       <main className={'wrap ' + (summaryPage ? '' : 'narrow')}>
         <div className="toolbar">
-          <h1>{summaryPage ? 'Las lucas de la manada' : page}</h1>
+          <h1>{page}</h1>
           {page !== 'Deudas' && monthControl}
           <button className="primary add" disabled={!data} onClick={newMove}>
             <Plus size={20} />

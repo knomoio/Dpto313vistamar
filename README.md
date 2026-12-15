@@ -1,6 +1,6 @@
-# Guaulet del Mar
+# Dpto 313 Vistamar
 
-El panel **Las lucas de la manada** reúne las cuentas del mes. El código se mantiene en [knomoio/guauletdelmar](https://github.com/knomoio/guauletdelmar).
+El panel **Resumen** reúne las cuentas del mes. Abre **Guía** en la esquina superior derecha para consultar los pasos de uso y ejemplos de reparto. El código se mantiene en [knomoio/Dpto313vistamar](https://github.com/knomoio/Dpto313vistamar).
 
 Aplicación móvil y de escritorio en React, TypeScript y Vite para un hogar de dos personas. Usa Google en Firebase Authentication, el SDK web de Cloud Firestore y GitHub Pages. No conecta bancos ni importa planillas.
 
@@ -9,8 +9,8 @@ Aplicación móvil y de escritorio en React, TypeScript y Vite para un hogar de 
 Usa Node.js 24 y npm. Para empezar desde una copia nueva, clona el repositorio y arranca Vite sin crear un archivo `.env.local`.
 
 ```sh
-git clone https://github.com/knomoio/guauletdelmar.git
-cd guauletdelmar
+git clone https://github.com/knomoio/Dpto313vistamar.git
+cd Dpto313vistamar
 npm ci
 npm run dev
 ```
@@ -37,6 +37,8 @@ En la base `(default)` crea la colección **config**, documento **access**. Aña
 | --- | --- | --- |
 | `uids` | UID de la primera cuenta | UID de la segunda cuenta |
 | `names` | Alias de la primera persona | Alias de la segunda persona |
+
+Puedes agregar un campo de texto opcional `homeName` en el mismo documento para que el encabezado muestre un nombre privado al entrar. Si falta o está vacío, se usa el nombre público de la app.
 
 Usa dos UID diferentes y alias cortos. Respeta el orden para siempre. Los movimientos guardan la posición 0 o 1 para identificar a la persona y el reparto. La auditoría guarda el UID de quien hizo la última edición. Nadie puede crear ni modificar este documento desde el SDK cliente. Adminístralo únicamente en la consola con una cuenta de administración de confianza. Los usuarios de Google ajenos al hogar podrían aparecer en Authentication después de intentar entrar. Las reglas les deniegan los datos.
 
@@ -68,7 +70,7 @@ Con un Chromium ya instalado en Linux puedes omitir la descarga y ejecutar `CHRO
 
 ## Preparar Firebase y publicar, solo cuando decidan hacerlo
 
-El proyecto local no publica nada al guardar cambios ni al hacer push. El workflow requiere una ejecución manual en la rama predeterminada. La URL prevista al publicarlo es `https://knomoio.github.io/guauletdelmar/`.
+El proyecto local no publica nada al guardar cambios ni al hacer push. El workflow requiere una ejecución manual en la rama predeterminada. La URL de Pages es `https://knomoio.github.io/Dpto313vistamar/`.
 
 ### 1. Crear el proyecto y restringir el acceso antes de cargar datos
 
@@ -101,14 +103,14 @@ Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las regl
 
 ### 3. Publicar el frontend después de comprobar el acceso
 
-1. Comprueba que la rama `main` de `knomoio/guauletdelmar` contenga la versión probada. El repositorio es público. Mantén fuera de Git los archivos `.env.local`, logs, dependencias y datos del hogar.
-2. En GitHub, abre [Settings → Secrets and variables → Actions → Variables](https://github.com/knomoio/guauletdelmar/settings/variables/actions). Crea cuatro **Repository variables** con los nombres de la tabla y los valores públicos del SDK. Si falta alguno, el workflow falla antes de publicar.
+1. Comprueba que la rama `main` de `knomoio/Dpto313vistamar` contenga la versión probada. El repositorio es público. Mantén fuera de Git los archivos `.env.local`, logs, dependencias y datos del hogar.
+2. En GitHub, abre [Settings → Secrets and variables → Actions → Variables](https://github.com/knomoio/Dpto313vistamar/settings/variables/actions). Crea cuatro **Repository variables** con los nombres de la tabla y los valores públicos del SDK. Si falta alguno, el workflow falla antes de publicar.
 
-   Como alternativa, si hay una sola app web registrada, puedes ejecutar `npm run setup:pages` desde una copia local con `npm ci`, `npx firebase login` y [GitHub CLI](https://cli.github.com/) autenticada con `gh auth login`. El comando obtiene solo la configuración pública de la app web de `guaulet-del-mar` y crea o actualiza esas cuatro variables en `knomoio/guauletdelmar`. No lee archivos de entorno, no despliega reglas y no inicia la publicación.
+   Como alternativa, si hay una sola app web registrada, puedes ejecutar `npm run setup:pages` desde una copia local con `npm ci`, `npx firebase login` y [GitHub CLI](https://cli.github.com/) autenticada con `gh auth login`. El comando obtiene solo la configuración pública de la app web de `guaulet-del-mar` y crea o actualiza esas cuatro variables en `knomoio/Dpto313vistamar`. No lee archivos de entorno, no despliega reglas y no inicia la publicación.
 
-3. En [Settings → Pages](https://github.com/knomoio/guauletdelmar/settings/pages) → **Build and deployment** elige **GitHub Actions**. En **Actions → Publicar en GitHub Pages → Run workflow** elige la rama predeterminada, marca la confirmación y ejecuta solo cuando estén listos. Se ejecutan las pruebas de cálculo, se compila y se publica únicamente `dist/`.
-4. Vite deriva `/guauletdelmar/` de `GITHUB_REPOSITORY`. Para ensayar localmente el mismo prefijo define `VITE_REPO=guauletdelmar` en `.env.local`, ejecuta `npm run build` y `npm run preview`. Abre la URL con ese prefijo.
-5. Desde dos celulares abre `https://knomoio.github.io/guauletdelmar/`, permite la ventana de Google y comprueba la sincronización con datos ficticios antes de registrar datos financieros. En futuras versiones despliega primero los índices y reglas compatibles y después la aplicación.
+3. En [Settings → Pages](https://github.com/knomoio/Dpto313vistamar/settings/pages) → **Build and deployment** elige **GitHub Actions**. En **Actions → Publicar en GitHub Pages → Run workflow** elige la rama predeterminada, marca la confirmación y ejecuta solo cuando estén listos. Se ejecutan las pruebas de cálculo, se compila y se publica únicamente `dist/`.
+4. Vite deriva `/Dpto313vistamar/` de `GITHUB_REPOSITORY`. Para ensayar localmente el mismo prefijo define `VITE_REPO=Dpto313vistamar` en `.env.local`, ejecuta `npm run build` y `npm run preview`. Abre la URL con ese prefijo.
+5. Desde dos celulares abre `https://knomoio.github.io/Dpto313vistamar/`, permite la ventana de Google y comprueba la sincronización con datos ficticios antes de registrar datos financieros. En futuras versiones despliega primero los índices y reglas compatibles y después la aplicación.
 
 ## Datos, privacidad y límites
 

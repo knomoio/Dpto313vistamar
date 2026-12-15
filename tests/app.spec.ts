@@ -28,6 +28,14 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
 }) => {
   const one = await browser.newPage({ viewport: { width: 360, height: 740 } })
   const two = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await one.goto('/')
+  await expect(one).toHaveTitle('Dpto 313 Vistamar')
+  await expect(one.locator('.brand')).toHaveText('Dpto 313 Vistamar')
+  const guide = one.getByRole('button', { name: 'Guía de uso' })
+  await guide.click()
+  await expect(one.getByRole('dialog', { name: 'Guía de uso' })).toBeVisible()
+  await one.keyboard.press('Escape')
+  await expect(guide).toBeFocused()
   const emails = ['uno@example.invalid', 'dos@example.invalid']
   const uids: string[] = []
   for (const [i, page] of [one, two].entries()) {
@@ -50,11 +58,17 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
     ctx
       .firestore()
       .doc('config/access')
-      .set({ uids, names: ['Sol', 'Luz'] }),
+      .set({ uids, names: ['Sol', 'Luz'], homeName: 'Casa de prueba' }),
   )
   for (const [i, page] of [one, two].entries()) {
     await signIn(page, emails[i])
-    await expect(page.getByText('Las lucas de la manada')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible()
+    await expect(page.getByText('Casa de prueba')).toBeVisible()
+    await page.getByRole('button', { name: 'Guía de uso' }).click()
+    await page.getByText('Repartir y reembolsar').click()
+    await expect(page.getByText(/Si pagas .* en el supermercado/)).toBeVisible()
+    await fits(page)
+    await page.getByRole('button', { name: 'Cerrar guía' }).click()
     await fits(page)
   }
   await one.getByText('Agregar movimiento').click()
@@ -113,6 +127,7 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   )
   await expect(two.getByText(/Sin acceso al hogar/)).toBeVisible()
   await expect(two.getByText('Crédito de prueba')).toHaveCount(0)
+  await expect(two.getByText('Casa de prueba')).toHaveCount(0)
   await env.cleanup()
   await one.getByLabel('Cuenta del hogar').click()
   await one.getByText('Cerrar sesión').click()

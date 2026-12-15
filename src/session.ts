@@ -1,6 +1,7 @@
 import type { Data, Names, Save } from './finance'
 
 export type Session = {
+  homeName?: string
   names: Names
   uids: [string, string]
   uid: string

@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  ArrowLeftRight,
+  BookOpen,
+  ChartPie,
+  ChevronDown,
+  CreditCard,
+  LockKeyhole,
+  Pencil,
+  PlusCircle,
+  Wallet,
+  X,
+} from 'lucide-react'
+
+const topics = [
+  {
+    icon: PlusCircle,
+    title: 'Anotar un movimiento',
+    body: (
+      <>
+        <p>
+          Toca <b>Agregar movimiento</b>. Elige el tipo, escribe el monto en pesos sin decimales y revisa
+          la fecha. Agrega una descripción, la categoría si corresponde y quién pagó o recibió.
+        </p>
+        <p>
+          En <b>Compartido</b>, revisa los porcentajes antes de guardar. Si eliges <b>Personal</b>, ambos
+          verán el movimiento y se incluirá en el saldo del mes, pero quedará fuera del reparto.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: Wallet,
+    title: 'Leer el resumen del mes',
+    body: (
+      <p>
+        Usa las flechas o toca el mes para cambiarlo. El <b>Saldo del mes</b> es lo que queda de los
+        ingresos al restar gastos y pagos de deuda. <b>Entre nosotros</b> muestra cuánto se deben en
+        total hasta ese mes, incluidos los pendientes anteriores.
+      </p>
+    ),
+  },
+  {
+    icon: ArrowLeftRight,
+    title: 'Repartir y reembolsar',
+    body: (
+      <>
+        <p>
+          Si pagas $20.000 en el supermercado y reparten 50/50, la otra persona te debe $10.000. Cuando
+          te transfiera, toca <b>Registrar reembolso</b> en <b>Entre nosotros</b>. Revisa quién reembolsó
+          y cuánto transfirió. El reembolso ajusta solo el saldo entre ustedes.
+        </p>
+        <p>
+          Para cambiar el 50/50, toca tu inicial y elige <b>Reparto estándar</b>. Los movimientos
+          anteriores mantienen sus porcentajes. También puedes ajustar un solo movimiento al registrarlo.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: ChartPie,
+    title: 'Definir un presupuesto',
+    body: (
+      <p>
+        En <b>Presupuesto</b>, elige el mes, toca una categoría y guarda tu límite. Verás cuánto queda o
+        cuánto lo superaste. Se suman los gastos personales y compartidos de esa categoría. Guarda 0 para
+        quitar el límite solo ese mes.
+      </p>
+    ),
+  },
+  {
+    icon: CreditCard,
+    title: 'Pagar deudas y tarjetas',
+    body: (
+      <>
+        <p>
+          En <b>Deudas</b>, toca <b>Agregar deuda</b> para anotar el crédito y su próxima cuota. Usa{' '}
+          <b>Registrar pago</b> cuando la pagues. Después, toca el crédito para actualizar la próxima
+          fecha y el saldo según el estado de cuenta. La cuota puede incluir intereses.
+        </p>
+        <p>
+          Si ya anotaste una compra con tarjeta como gasto, descuéntala del monto que registres como pago
+          de deuda. Si anotaste todas las compras y no hay otros cargos, basta con actualizar el crédito.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: Pencil,
+    title: 'Corregir o archivar',
+    body: (
+      <p>
+        En <b>Movimientos</b>, toca el registro para corregirlo y guardar. Usa <b>Archivar</b> para
+        excluirlo de los cálculos. Para recuperarlo, elige el mes, filtra por <b>Archivados</b>, abre el
+        movimiento y toca <b>Restaurar</b>.
+      </p>
+    ),
+  },
+  {
+    icon: LockKeyhole,
+    title: 'Acceso y sincronización',
+    body: (
+      <>
+        <p>
+          Entra con tu cuenta de Google autorizada. Si ves «Sin acceso al hogar», revisa la cuenta
+          elegida y pide al administrador que verifique tu acceso en Firebase.
+        </p>
+        <p>
+          Espera el aviso <b>Guardado confirmado</b>. La otra persona verá el cambio sin recargar. Si
+          ambos editaron el mismo registro, ciérralo y vuelve a abrirlo para revisar la última versión
+          antes de corregirla.
+        </p>
+        <p>
+          Para salir, toca tu inicial y elige <b>Cerrar sesión</b>.
+        </p>
+      </>
+    ),
+  },
+]
+
+function Guide({ close }: { close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog className="guide" ref={dialog} aria-labelledby="guide-title" onClose={close}>
+      <div className="panelHead">
+        <h2 id="guide-title">Guía de uso</h2>
+        <button className="icon" aria-label="Cerrar guía" onClick={() => dialog.current?.close()}>
+          <X size={21} />
+        </button>
+      </div>
+      <div className="topics">
+        {topics.map(({ title, icon: Icon, body }, index) => (
+          <details key={title} open={index === 0}>
+            <summary>
+              <Icon size={19} />
+              {title}
+              <ChevronDown size={17} />
+            </summary>
+            {body}
+          </details>
+        ))}
+      </div>
+    </dialog>
+  )
+}
+
+export function GuideButton() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button
+        className="help"
+        aria-label="Guía de uso"
+        title="Guía de uso"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <BookOpen size={18} />
+        <span>Guía</span>
+      </button>
+      {open && createPortal(<Guide close={() => setOpen(false)} />, document.body)}
+    </>
+  )
+}

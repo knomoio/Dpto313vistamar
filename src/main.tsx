@@ -4,6 +4,7 @@ import '@fontsource-variable/manrope/index.css'
 import './style.css'
 import { HomeApp, Brand } from './App'
 import { demoSession } from './demo'
+import { GuideButton } from './Guide'
 import type { Session } from './session'
 
 const emulator = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true'
@@ -44,6 +45,7 @@ function Root() {
   if (session) return <HomeApp key={session.uid} session={session} />
   return (
     <main className="gate">
+      <GuideButton />
       <section className="panel">
         <Brand />
         <h1>Accede a tu hogar</h1>

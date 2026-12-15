@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const project = 'guaulet-del-mar'
-const repo = 'knomoio/guauletdelmar'
+const repo = 'knomoio/Dpto313vistamar'
 const cli = fileURLToPath(new URL('../node_modules/firebase-tools/lib/bin/firebase.js', import.meta.url))
 
 function run(program, args, failure, input) {
