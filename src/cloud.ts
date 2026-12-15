@@ -1,0 +1,211 @@
+import { initializeApp, deleteApp, type FirebaseOptions } from 'firebase/app'
+import {
+  initializeAuth,
+  inMemoryPersistence,
+  browserPopupRedirectResolver,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  connectAuthEmulator,
+  onAuthStateChanged,
+} from 'firebase/auth'
+import {
+  initializeFirestore,
+  memoryLocalCache,
+  connectFirestoreEmulator,
+  collection,
+  doc,
+  query,
+  where,
+  onSnapshot,
+  serverTimestamp,
+  runTransaction,
+  setLogLevel,
+  type DocumentSnapshot,
+} from 'firebase/firestore'
+import { empty, shift, type Data, type Tables, type RecordOf } from './finance'
+import { conflict, type Session } from './session'
+
+function row<K extends keyof Tables>(snap: DocumentSnapshot) {
+  const value = snap.data()!
+  return { ...value, id: snap.id, editedAt: value.editedAt.toDate() } as RecordOf<Tables[K]>
+}
+
+export function connect(
+  config: FirebaseOptions,
+  emulator: boolean,
+  show: (session: Session | null, error?: string) => void,
+) {
+  setLogLevel('silent')
+  const app = initializeApp(config)
+  const auth = initializeAuth(app, {
+    persistence: inMemoryPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver,
+  })
+  const db = initializeFirestore(app, { localCache: memoryLocalCache() })
+  if (emulator) {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+    connectFirestoreEmulator(db, '127.0.0.1', 8180)
+  }
+  let stopAccess = () => {}
+  let stopData = () => {}
+  let closed = false
+  async function logout() {
+    if (closed) return
+    closed = true
+    stopData()
+    stopAccess()
+    stopAuth()
+    show(null)
+    try {
+      await signOut(auth)
+      await deleteApp(app)
+    } finally {
+      location.reload()
+    }
+  }
+  const stopAuth = onAuthStateChanged(auth, (user) => {
+    stopAccess()
+    stopData()
+    if (!user) {
+      show(null)
+      return
+    }
+    function deny() {
+      stopData()
+      show(null, 'Sin acceso al hogar. Verifica las dos cuentas autorizadas en Firebase.')
+    }
+    stopAccess = onSnapshot(
+      doc(db, 'config/access'),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (closed || snap.metadata.fromCache) return
+        const access = snap.data()
+        if (
+          !access?.uids?.includes(user.uid) ||
+          !Array.isArray(access.names) ||
+          access.names.length !== 2 ||
+          !access.names.every((s: unknown) => typeof s === 'string' && s.trim())
+        ) {
+          deny()
+          return
+        }
+        show({
+          names: [access.names[0], access.names[1]],
+          uids: access.uids,
+          uid: user.uid,
+          demo: false,
+          logout,
+          watch(month, receive, fail) {
+            const data: Data = { ...empty }
+            const ready = new Set<string>()
+            const end = shift(month, 1) + '-01'
+            const moves = collection(db, 'movements')
+            let current: Data['movements'] = [],
+              past: Data['movements'] = []
+            let stopped = false
+            function changed(source: string) {
+              ready.add(source)
+              if (!stopped && ready.size === 5) receive({ ...data, movements: [...past, ...current] })
+            }
+            function error() {
+              if (stopped) return
+              stop()
+              fail()
+            }
+            const options = { includeMetadataChanges: true }
+            const subscriptions = [
+              onSnapshot(
+                query(moves, where('date', '>=', month + '-01'), where('date', '<', end)),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  current = s.docs.map(row<'movements'>)
+                  changed('current')
+                },
+                error,
+              ),
+              onSnapshot(
+                query(
+                  moves,
+                  where('shared', '==', true),
+                  where('archived', '==', false),
+                  where('date', '<', month + '-01'),
+                ),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  past = s.docs.map(row<'movements'>)
+                  changed('past')
+                },
+                error,
+              ),
+              onSnapshot(
+                query(collection(db, 'budgets'), where('month', '==', month)),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  data.budgets = s.docs.map(row<'budgets'>)
+                  changed('budgets')
+                },
+                error,
+              ),
+              onSnapshot(
+                collection(db, 'debts'),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  data.debts = s.docs.map(row<'debts'>)
+                  changed('debts')
+                },
+                error,
+              ),
+              onSnapshot(
+                doc(db, 'settings/share'),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  data.settings = s.exists() ? [row<'settings'>(s)] : []
+                  changed('settings')
+                },
+                error,
+              ),
+            ]
+            function stop() {
+              stopped = true
+              subscriptions.forEach((unsubscribe) => unsubscribe())
+            }
+            stopData = stop
+            return stop
+          },
+          async save(table, id, version, fields) {
+            const ref = doc(db, table, id)
+            await runTransaction(db, async (tx) => {
+              const snap = await tx.get(ref)
+              if ((snap.data()?.version ?? 0) !== version) throw conflict()
+              tx.set(ref, {
+                ...fields,
+                version: version + 1,
+                editedAt: serverTimestamp(),
+                editedBy: user.uid,
+              })
+            })
+          },
+        })
+      },
+      deny,
+    )
+  })
+  return {
+    async login() {
+      try {
+        const google = new GoogleAuthProvider()
+        google.setCustomParameters({ prompt: 'select_account' })
+        await signInWithPopup(auth, google)
+      } catch {
+        show(null, 'No se pudo iniciar sesión. Revisa las ventanas emergentes y el dominio autorizado.')
+      }
+    },
+    logout,
+  }
+}

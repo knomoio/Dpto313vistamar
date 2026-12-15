@@ -1,0 +1,115 @@
+# Guaulet del Mar
+
+El panel **Las lucas de la manada** reúne las cuentas del mes. El código se mantiene en [knomoio/guauletdelmar](https://github.com/knomoio/guauletdelmar).
+
+Aplicación móvil y de escritorio en React, TypeScript y Vite para un hogar de dos personas. Usa Google en Firebase Authentication, el SDK web de Cloud Firestore y GitHub Pages. No conecta bancos ni importa planillas.
+
+## Abrir la demo
+
+Usa Node.js 24 y npm. Para empezar desde una copia nueva, clona el repositorio y arranca Vite sin crear un archivo `.env.local`.
+
+```sh
+git clone https://github.com/knomoio/guauletdelmar.git
+cd guauletdelmar
+npm ci
+npm run dev
+```
+
+Abre la dirección local que imprime Vite. Sin configuración, aparece **Demo** con un hogar ficticio. Puedes probar todos los formularios. Recargar reinicia la demo y cada pestaña tiene sus propios datos. Con configuración parcial la aplicación muestra un error.
+
+## Probar con Firebase Emulator Suite
+
+Necesitas también Java 21 o 25. La CLI de Firebase ya es una dependencia local. El proyecto `demo-hogar` es simulado. El primer arranque descarga los emuladores. No necesitas iniciar sesión en Firebase ni activar facturación.
+
+1. En una terminal ejecuta `npm run emulators`. Usa Authentication en 9099, Firestore en 8180 y la consola en <http://127.0.0.1:4000>.
+2. En otra terminal crea `.env.local` a partir de `.env.example`. Pon `VITE_USE_EMULATORS=true`, deja las otras variables vacías y ejecuta `npm run dev`. Esta opción solo funciona en desarrollo y fuerza el proyecto simulado.
+3. Abre la URL de Vite en dos perfiles de navegador. En cada uno selecciona **Continuar con Google → Add new account**. Crea cuentas ficticias diferentes en la ventana del emulador. Al principio las dos verán «Sin acceso al hogar».
+4. En la pestaña **Authentication** de la consola local copia los dos UID. En **Firestore** crea el documento indicado a continuación. Cierra sesión y vuelve a entrar seleccionando las cuentas ya creadas.
+5. Crea y edita un gasto. Comprueba que aparece en la otra ventana sin recargar. Abre el mismo registro en ambas, guarda en una y luego intenta guardar en la otra. Debe avisar del conflicto. Una tercera cuenta emulada debe quedar fuera.
+
+El emulador arranca sin datos. Al detenerlo se pierde la sesión de prueba. No uses datos reales.
+
+### Documento de acceso administrado fuera de la app
+
+En la base `(default)` crea la colección **config**, documento **access**. Añade estos dos campos de tipo **array**. Cada elemento tiene tipo **string**.
+
+| Campo | Índice 0 | Índice 1 |
+| --- | --- | --- |
+| `uids` | UID de la primera cuenta | UID de la segunda cuenta |
+| `names` | Alias de la primera persona | Alias de la segunda persona |
+
+Usa dos UID diferentes y alias cortos. Respeta el orden para siempre. Los movimientos guardan la posición 0 o 1 para identificar a la persona y el reparto. La auditoría guarda el UID de quien hizo la última edición. Nadie puede crear ni modificar este documento desde el SDK cliente. Adminístralo únicamente en la consola con una cuenta de administración de confianza. Los usuarios de Google ajenos al hogar podrían aparecer en Authentication después de intentar entrar. Las reglas les deniegan los datos.
+
+**Revocar acceso**. En Firestore reemplaza el UID correspondiente por una cadena vacía y conserva el otro elemento en su posición. Guarda el documento. La cuenta retirada pierde el permiso y las sesiones conectadas dejan de mostrar el hogar. Deshabilita también esa cuenta en Authentication si corresponde. Para restablecer esa posición usa el UID verificado de la misma persona. Eliminar el documento cierra el acceso de ambos. Una revocación no borra datos ya vistos o copiados y un dispositivo desconectado puede conservar su vista en memoria hasta reconectarse o cerrar la sesión.
+
+## Cómo se calculan los saldos
+
+- El **saldo del mes** suma ingresos y resta gastos y pagos de deuda. Los movimientos personales cuentan en ese flujo y son visibles para ambos. Se excluyen del reparto. Los archivados se excluyen de todos los cálculos. Puedes restaurarlos desde **Movimientos → Archivados**.
+- **Entre nosotros** acumula los movimientos compartidos hasta el último día del mes elegido, incluso los de meses anteriores. En gastos y pagos la persona que adelantó el dinero recupera la parte de la otra. En ingresos compartidos quien recibió el dinero debe a la otra persona su parte. Marca un sueldo como personal si no quieres repartirlo.
+- El estándar inicial es 50/50. Se cambia en el icono de ajustes de **Entre nosotros**. Cada registro guarda su porcentaje entero de 0 a 100 para la primera persona. Se redondea al peso más cercano y la segunda recibe el resto. Los cambios de estándar se aplican a registros nuevos.
+- Un **reembolso** va de quien transfiere a quien recibe. Reduce lo que debe quien transfiere y puede invertir el saldo si supera la deuda. Nunca aumenta ni disminuye el flujo del hogar. Si alguien paga un gasto compartido de $20.000 al 50/50, un reembolso de $10.000 de la otra persona deja a ambos al día.
+- **Tarjetas**. Registra cada compra una sola vez. Si anotaste $30.000 de supermercado como gasto, al pagar la tarjeta no registres nuevamente esos $30.000 como pago de deuda. Actualiza el saldo y la fecha de la tarjeta manualmente. Si la cuota incluye además $5.000 de una deuda anterior que nunca contabilizaste, registra solo esos $5.000 como pago. Vincular un pago no modifica el capital, la fecha ni el estado. No se calculan intereses.
+- Cada presupuesto compara el límite con los **gastos** personales y compartidos del mismo mes y categoría. Un límite de 0 significa sin definir. Los pagos de deuda están separados. Las cuotas activas muestran su vencimiento actual, independientemente del mes consultado.
+- Los montos son pesos chilenos enteros. Los formularios admiten fechas entre 2000 y 2099. Se guardan como fechas de calendario ISO. El día actual y los horarios de edición usan `America/Santiago`.
+
+## Pruebas repetibles
+
+Detén los emuladores y Vite antes de usar las pruebas automatizadas. Ejecuta los comandos en orden. Cada prueba de integración crea emuladores temporales en la máquina local.
+
+```sh
+npm test
+npm run test:rules
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
+
+Con un Chromium ya instalado en Linux puedes omitir la descarga y ejecutar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Las pruebas de reglas simulan sesiones del SDK y comprueban consultas, escrituras, autorización, denegación por defecto, tipos, fechas, versiones y edición simultánea. Playwright usa el proveedor Google del emulador y dos contextos independientes de Chromium. El acceso administrativo simulado de las pruebas solo se utiliza en loopback para crear el hogar ficticio.
+
+## Preparar Firebase y publicar, solo cuando decidan hacerlo
+
+El proyecto local no publica nada al guardar cambios ni al hacer push. El workflow requiere una ejecución manual en la rama predeterminada. La URL prevista al publicarlo es `https://knomoio.github.io/guauletdelmar/`.
+
+### 1. Crear el proyecto y restringir el acceso antes de cargar datos
+
+1. Usa un proyecto Firebase dedicado, sin activar servicios de pago. Registra una aplicación web y conserva los valores públicos del SDK. Crea la base Cloud Firestore **Standard**, modo nativo, `(default)`, en modo producción. Elige la ubicación antes de crearla. No uses reglas de prueba abiertas.
+2. En **Authentication → Sign-in method** habilita Google y define el correo de asistencia en la consola. En **Authentication → Settings → Authorized domains → Add domain** añade `knomoio.github.io` sin protocolo, ruta ni barra final. Para el alta local agrega `localhost` si falta. Conserva `authDomain` tal como figura en el SDK de Firebase.
+3. Cuando autoricen el despliegue de reglas, desde el equipo administrador ejecuta los comandos siguientes. Sustituye `ID_DEL_PROYECTO` por el ID verificado. La autenticación de la CLI ocurre en el navegador.
+
+```sh
+npx firebase login
+npx firebase projects:list
+npx firebase deploy --project ID_DEL_PROYECTO --only firestore:rules,firestore:indexes
+```
+
+4. Confirma las reglas en **Firestore → Rules** y espera que el índice de **Indexes** esté habilitado. Mientras falte `config/access` la app no puede leer ni escribir datos. El emulador no comprueba la creación de índices en la nube.
+
+### 2. Dar de alta exclusivamente las dos cuentas
+
+Copia `.env.example` a `.env.local`, pon `VITE_USE_EMULATORS=false` y completa estos valores de **Configuración del proyecto → Tus apps → SDK web**.
+
+| Variable | Propiedad del SDK |
+| --- | --- |
+| `VITE_FIREBASE_API_KEY` | `apiKey` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+| `VITE_FIREBASE_APP_ID` | `appId` |
+
+Ejecuta `npm run dev` y usa `http://localhost:5173/` o el puerto que indique Vite. Cada persona inicia sesión con su Google en su propio perfil de navegador. Es normal ver «Sin acceso al hogar». El administrador verifica la identidad de cada cuenta en **Authentication → Users**, copia sus UID y crea manualmente **config/access** siguiendo la tabla anterior. Vuelvan a iniciar sesión y prueben ambos accesos. Retira `localhost` de los dominios autorizados cuando ya no se necesite.
+
+Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las reglas protegen los datos. Nunca pongas credenciales administrativas, claves privadas, contraseñas, correos personales, tokens ni el documento de acceso en variables de Vite, Git, registros o artefactos. El workflow de Pages no usa cuentas de servicio ni permisos sobre Firebase.
+
+### 3. Publicar el frontend después de comprobar el acceso
+
+1. Comprueba que la rama `main` de `knomoio/guauletdelmar` contenga la versión probada. El repositorio es público. Mantén fuera de Git los archivos `.env.local`, logs, dependencias y datos del hogar.
+2. En GitHub, abre [Settings → Secrets and variables → Actions → Variables](https://github.com/knomoio/guauletdelmar/settings/variables/actions). Crea cuatro **Repository variables** con los nombres de la tabla y los valores públicos del SDK. Si falta alguno, el workflow falla antes de publicar.
+3. En [Settings → Pages](https://github.com/knomoio/guauletdelmar/settings/pages) → **Build and deployment** elige **GitHub Actions**. En **Actions → Publicar en GitHub Pages → Run workflow** elige la rama predeterminada, marca la confirmación y ejecuta solo cuando estén listos. Se ejecutan las pruebas de cálculo, se compila y se publica únicamente `dist/`.
+4. Vite deriva `/guauletdelmar/` de `GITHUB_REPOSITORY`. Para ensayar localmente el mismo prefijo define `VITE_REPO=guauletdelmar` en `.env.local`, ejecuta `npm run build` y `npm run preview`. Abre la URL con ese prefijo.
+5. Desde dos celulares abre `https://knomoio.github.io/guauletdelmar/`, permite la ventana de Google y comprueba la sincronización con datos ficticios antes de registrar datos financieros. En futuras versiones despliega primero los índices y reglas compatibles y después la aplicación.
+
+## Datos, privacidad y límites
+
+- La aplicación usa memoria para Firebase Authentication y Firestore. No habilita caché persistente, almacenamiento local de movimientos ni trabajo sin conexión. Al recargar hay que volver a entrar. Al salir se cancelan las suscripciones, se desmonta el panel, se cierra Firebase y se recarga la página.
+- Se escuchan `config/access`, `settings/share`, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
+- `movements`, `debts`, `budgets` y `settings/share` guardan `version`, `editedBy` y `editedAt`. Una transacción comprueba la versión original y las reglas exigen el siguiente número, el UID autenticado y la hora del servidor. Si alguien editó primero, cierra y vuelve a abrir el formulario para revisar los cambios. Se conserva la última edición, sin historial completo.
+- Para cambiar las categorías actualiza la lista en `src/finance.ts` y la validación en `firestore.rules` manteniendo compatibilidad con registros existentes.

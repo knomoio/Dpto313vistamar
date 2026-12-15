@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.local
+.firebase/
+*debug*.log*
+test-results/
+playwright-report/
+*.zip
+*serviceAccount*.json
+*-firebase-adminsdk-*.json

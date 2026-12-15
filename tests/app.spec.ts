@@ -1,0 +1,121 @@
+import { test, expect, type Page } from '@playwright/test'
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
+
+async function signIn(page: Page, email: string, create = false) {
+  await page.goto('/')
+  const popup = page.waitForEvent('popup')
+  await page.getByText('Continuar con Google').click()
+  const google = await popup
+  if (create) {
+    await google.locator('#add-account-button').click()
+    await google.locator('#email-input').fill(email)
+    await google.locator('#sign-in').click()
+  } else await google.getByText(email, { exact: false }).first().click()
+}
+
+async function fits(page: Page) {
+  expect(
+    await page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll('dialog,form')].every(
+        (el) => el.scrollWidth <= el.clientWidth + 1,
+      ),
+    ),
+  ).toBeTruthy()
+}
+
+test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y cierre de sesión', async ({
+  browser,
+}) => {
+  const one = await browser.newPage({ viewport: { width: 360, height: 740 } })
+  const two = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const emails = ['uno@example.invalid', 'dos@example.invalid']
+  const uids: string[] = []
+  for (const [i, page] of [one, two].entries()) {
+    const signInResponse = page.waitForResponse(
+      (response) =>
+        response.url().startsWith('http://127.0.0.1:9099/') &&
+        response.url().includes('accounts:signInWithIdp') &&
+        response.request().method() === 'POST',
+    )
+    await signIn(page, emails[i], true)
+    const account = await (await signInResponse).json()
+    uids.push(account.localId)
+    await expect(page.getByText(/Sin acceso al hogar/)).toBeVisible()
+  }
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-hogar',
+    firestore: { host: '127.0.0.1', port: 8180 },
+  })
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    ctx
+      .firestore()
+      .doc('config/access')
+      .set({ uids, names: ['Sol', 'Luz'] }),
+  )
+  for (const [i, page] of [one, two].entries()) {
+    await signIn(page, emails[i])
+    await expect(page.getByText('Las lucas de la manada')).toBeVisible()
+    await fits(page)
+  }
+  await one.getByText('Agregar movimiento').click()
+  await one.getByLabel('Monto (CLP)').fill('25000')
+  await one.getByLabel('Descripción').fill('Compra de prueba')
+  await fits(one)
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('Compra de prueba')).toBeVisible()
+  await one.getByText('Compra de prueba').click()
+  await two.getByText('Compra de prueba').click()
+  await two.getByLabel('Monto (CLP)').fill('30000')
+  await two.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('Guardado confirmado')).toBeVisible()
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(one.getByText(/Este registro cambió/)).toBeVisible()
+  await one.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await one.getByText('Compra de prueba').click()
+  await one.getByText('Archivar', { exact: true }).click()
+  await expect(two.getByText('Compra de prueba')).toHaveCount(0)
+  await one.getByRole('navigation').getByText('Presupuesto').click()
+  await one.getByText('Arriendo', { exact: true }).click()
+  await one.getByLabel(/Presupuesto de/).fill('450000')
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('Arriendo', { exact: true })).toBeVisible()
+  await one.getByRole('navigation').getByText('Deudas').click()
+  await one.getByText('Agregar deuda').click()
+  await fits(one)
+  await one.getByLabel('Alias del crédito').fill('Crédito de prueba')
+  await one.getByLabel('Saldo pendiente (CLP)').fill('120000')
+  await one.getByLabel('Cuota (CLP)').fill('5000')
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('Crédito de prueba')).toBeVisible()
+  await one.getByText('Registrar pago').click()
+  await fits(one)
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('$5.000', { exact: true })).toHaveCount(2)
+  await expect(one.getByText('Sol · Saldo $120.000')).toBeVisible()
+  await one.getByRole('navigation').getByText('Resumen').click()
+  await one.getByLabel('Configurar reparto').click()
+  await one.getByLabel('Parte de Sol (%)').fill('35')
+  await one.getByText('Guardar', { exact: true }).click()
+  await expect(one.getByText('Guardado confirmado')).toBeVisible()
+  await one.getByText('Agregar movimiento').click()
+  await expect(one.getByLabel('Parte de Sol (%)')).toHaveValue('35')
+  await one.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await two.getByText('Registrar reembolso').click()
+  await expect(two.getByLabel('Monto (CLP)')).toHaveValue('2500')
+  await two.getByText('Guardar', { exact: true }).click()
+  await expect(two.getByText('Están al día')).toBeVisible()
+  await expect(two.locator('.lead strong')).toHaveText(/^(?:-\$|\$-)5\.000$/)
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    ctx
+      .firestore()
+      .doc('config/access')
+      .update({ uids: [uids[0], ''] }),
+  )
+  await expect(two.getByText(/Sin acceso al hogar/)).toBeVisible()
+  await expect(two.getByText('Crédito de prueba')).toHaveCount(0)
+  await env.cleanup()
+  await one.getByLabel('Cuenta del hogar').click()
+  await one.getByText('Cerrar sesión').click()
+  await expect(one.getByText('Continuar con Google')).toBeVisible()
+  await expect(one.getByText('Crédito de prueba')).toHaveCount(0)
+})

@@ -1,0 +1,16 @@
+import type { Data, Names, Save } from './finance'
+
+export type Session = {
+  names: Names
+  uids: [string, string]
+  uid: string
+  demo: boolean
+  watch: (month: string, receive: (data: Data) => void, fail: () => void) => () => void
+  save: Save
+  logout: () => void
+}
+export function conflict() {
+  return new Error(
+    'Este registro cambió mientras lo editabas. Cierra y vuelve a abrir para revisar la última versión.',
+  )
+}

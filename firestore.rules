@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && authorized(get(/databases/$(database)/documents/config/access).data);
+    }
+    function authorized(access) {
+      return access.uids is list && access.uids.size() == 2
+        && access.uids[0] is string && access.uids[1] is string
+        && access.uids[0] != access.uids[1]
+        && request.auth.uid in access.uids;
+    }
+    function validWrite(d, fields) {
+      return member() && d.keys().hasOnly(fields.concat(['version','editedAt','editedBy']))
+        && d.editedAt == request.time && d.editedBy == request.auth.uid
+        && d.version is int && d.version > 0
+        && (resource == null ? d.version == 1 : d.version == resource.data.version + 1);
+    }
+    function amount(n) { return n is int && n > 0 && n <= 999999999999; }
+    function person(n) { return n is int && n in [0,1]; }
+    function percent(n) { return n is int && n >= 0 && n <= 100; }
+    function label(s, max) {
+      return s is string && s.size() <= max && s.matches('.*[^\\s].*');
+    }
+    function category(c) {
+      return c in ['Arriendo','Gastos comunes','Servicios','Supermercado','Transporte','Mascotas','Salud','Ocio','Otros'];
+    }
+    function date(s) {
+      return s is string && (
+        s.matches('20[0-9]{2}-((01|03|05|07|08|10|12)-31|(0[13-9]|1[0-2])-30|(0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-29)')
+        || s.matches('20(0[048]|[2468][048]|[13579][26])-02-29'));
+    }
+
+    match /config/access {
+      allow get: if member();
+    }
+    match /settings/share {
+      allow get: if member();
+      allow create, update: if validWrite(request.resource.data,['share'])
+        && percent(request.resource.data.share);
+    }
+    match /movements/{id} {
+      function valid(d) {
+        return validWrite(d,['date','category','description','amount','person','shared','share','kind','debtId','archived'])
+          && date(d.date) && amount(d.amount) && label(d.description,100)
+          && person(d.person) && d.archived is bool && d.shared is bool && percent(d.share)
+          && (d.debtId == '' || (d.kind == 'payment' && d.debtId is string
+            && d.debtId.matches('[a-zA-Z0-9_-]{1,64}')
+            && exists(/databases/$(database)/documents/debts/$(d.debtId))))
+          && ((d.kind == 'expense' && category(d.category))
+            || (d.kind == 'income' && d.category == 'Ingresos')
+            || (d.kind == 'payment' && d.category == 'Deudas')
+            || (d.kind == 'refund' && d.category == 'Reembolso' && d.shared && d.share == 0));
+      }
+      allow read: if member();
+      allow create, update: if valid(request.resource.data);
+    }
+    match /debts/{id} {
+      function valid(d) {
+        return validWrite(d,['owner','alias','balance','installment','due','status','notes'])
+          && person(d.owner) && label(d.alias,60)
+          && d.balance is int && d.balance >= 0 && d.balance <= 999999999999
+          && amount(d.installment) && date(d.due)
+          && d.status in ['Activa','Pausada','Pagada']
+          && d.notes is string && d.notes.size() <= 500;
+      }
+      allow read: if member();
+      allow create, update: if id.matches('[a-zA-Z0-9_-]{1,64}') && valid(request.resource.data);
+    }
+    match /budgets/{id} {
+      function valid(d) {
+        return validWrite(d,['month','category','amount'])
+          && d.month is string && d.month.matches('20[0-9]{2}-(0[1-9]|1[0-2])')
+          && category(d.category) && id == d.month + '_' + d.category
+          && d.amount is int && d.amount >= 0 && d.amount <= 999999999999;
+      }
+      allow read: if member();
+      allow create, update: if valid(request.resource.data);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
