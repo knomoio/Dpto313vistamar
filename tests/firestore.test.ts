@@ -157,3 +157,55 @@ test('Tipos, fechas, rangos, referencia de deuda y auditoría obligatorios', asy
   await assertFails(setDoc(doc(db, 'settings/share'), { share: -1, ...audit }))
   await assertSucceeds(setDoc(doc(db, 'settings/share'), { share: 45, ...audit }))
 })
+
+test('Categorías del hogar, nombres únicos, permisos y referencias válidas', async () => {
+  const a = client('uno'),
+    b = client('dos')
+  const name = 'Telefonía móvil'
+  const category = { name, ...audit }
+  const path = 'categories/telefonía móvil'
+  for (const db of [env.unauthenticatedContext().firestore(), client('tres')]) {
+    await assertFails(getDocs(collection(db, 'categories')))
+    await assertFails(setDoc(doc(db, path), { ...category, editedBy: 'tres' }))
+  }
+  const expense = (label: string) =>
+    setDoc(doc(a, 'movements', 'test-' + label), { ...entry, ...audit, category: label })
+  const budget = (label: string) =>
+    setDoc(doc(b, 'budgets', '2026-02_' + label), {
+      ...audit,
+      editedBy: 'dos',
+      month: '2026-02',
+      category: label,
+      amount: 20000,
+    })
+  await assertFails(expense(name))
+  await assertFails(budget(name))
+  for (const bad of [
+    'Agua',
+    'lUz',
+    'SERVICIOS',
+    'Ingresos',
+    ' GAS',
+    'Gas ',
+    'Gas  natural',
+    '-',
+    '?',
+    'a'.repeat(33),
+  ]) {
+    await assertFails(setDoc(doc(a, 'categories', bad.toLowerCase()), { ...audit, name: bad }))
+  }
+  await assertFails(setDoc(doc(a, 'categories/otro'), category))
+  await assertFails(setDoc(doc(a, path), { ...category, extra: 1 }))
+  await assertFails(setDoc(doc(a, path), { ...category, editedBy: 'dos' }))
+  await assertSucceeds(setDoc(doc(a, path), category))
+  await assertSucceeds(getDoc(doc(b, path)))
+  await assertFails(
+    updateDoc(doc(b, path), { ...audit, editedBy: 'dos', name: 'TELEFONÍA MÓVIL', version: 2 }),
+  )
+  await assertFails(deleteDoc(doc(a, path)))
+  await assertFails(expense('telefonía móvil'))
+  for (const label of [name, 'Servicios', 'Agua', 'Luz', 'Gas']) {
+    await assertSucceeds(expense(label))
+    await assertSucceeds(budget(label))
+  }
+})

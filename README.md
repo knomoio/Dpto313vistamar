@@ -44,6 +44,14 @@ Usa dos UID diferentes y alias cortos. Respeta el orden para siempre. Los movimi
 
 **Revocar acceso**. En Firestore reemplaza el UID correspondiente por una cadena vacía y conserva el otro elemento en su posición. Guarda el documento. La cuenta retirada pierde el permiso y las sesiones conectadas dejan de mostrar el hogar. Deshabilita también esa cuenta en Authentication si corresponde. Para restablecer esa posición usa el UID verificado de la misma persona. Eliminar el documento cierra el acceso de ambos. Una revocación no borra datos ya vistos o copiados y un dispositivo desconectado puede conservar su vista en memoria hasta reconectarse o cerrar la sesión.
 
+## Crear categorías de gastos
+
+En **Presupuesto** o al registrar un **Gasto**, toca **Nueva categoría**, escribe el nombre y pulsa **Crear categoría**. Queda disponible para ambos en todos los meses. Si la creas al registrar un gasto queda seleccionada automáticamente. Guarda también el movimiento. Puedes fijar un límite independiente por mes al tocar la categoría en **Presupuesto**.
+
+Agua, Luz y Gas vienen incluidas. Servicios sigue disponible para gastos generales y para conservar los registros anteriores. Si decides reclasificar un gasto, edita el movimiento original. Ajusta el límite de Servicios si decides repartir ese presupuesto entre varias categorías.
+
+Los nombres admiten hasta 32 caracteres, con letras del español, números y separadores simples. Se evitan duplicados por mayúsculas y espacios. El nombre queda fijo para conservar los vínculos históricos. Solo se admite crear y consultar categorías.
+
 ## Cómo se calculan los saldos
 
 - El **saldo del mes** suma ingresos y resta gastos y pagos de deuda. Los movimientos personales cuentan en ese flujo y son visibles para ambos. Se excluyen del reparto. Los archivados se excluyen de todos los cálculos. Puedes restaurarlos desde **Movimientos → Archivados**.
@@ -115,6 +123,6 @@ Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las regl
 ## Datos, privacidad y límites
 
 - La aplicación usa memoria para Firebase Authentication y Firestore. No habilita caché persistente, almacenamiento local de movimientos ni trabajo sin conexión. Al recargar hay que volver a entrar. Al salir se cancelan las suscripciones, se desmonta el panel, se cierra Firebase y se recarga la página.
-- Se escuchan `config/access`, `settings/share`, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
+- Se escuchan `config/access`, `settings/share`, las categorías del hogar, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
 - `movements`, `debts`, `budgets` y `settings/share` guardan `version`, `editedBy` y `editedAt`. Una transacción comprueba la versión original y las reglas exigen el siguiente número, el UID autenticado y la hora del servidor. Si alguien editó primero, cierra y vuelve a abrir el formulario para revisar los cambios. Se conserva la última edición, sin historial completo.
-- Para cambiar las categorías actualiza la lista en `src/finance.ts` y la validación en `firestore.rules` manteniendo compatibilidad con registros existentes.
+- Las categorías propias viven en `categories/{nombre en minúsculas}` con `name` y los campos de auditoría. Las reglas verifican la referencia exacta al guardar un gasto o un presupuesto. Se mantienen las categorías iniciales en el código y en las reglas. Para actualizar una instalación anterior, despliega primero las reglas, después Pages y recarga ambos celulares antes de usar las nuevas categorías.

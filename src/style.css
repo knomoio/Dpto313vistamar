@@ -1089,3 +1089,24 @@ nav button {
     font-size: 14px;
   }
 }
+.categoryField > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.categoryField small {
+  margin-top: 5px;
+}
+.budget .panelHead {
+  flex-wrap: wrap;
+}
+form .panelHead h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+form .panelHead .icon {
+  flex: none;
+}

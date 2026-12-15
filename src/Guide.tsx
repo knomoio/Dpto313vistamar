@@ -60,13 +60,24 @@ const topics = [
   },
   {
     icon: ChartPie,
-    title: 'Definir un presupuesto',
+    title: 'Categorías y presupuesto',
     body: (
-      <p>
-        En <b>Presupuesto</b>, elige el mes, toca una categoría y guarda tu límite. Verás cuánto queda o
-        cuánto lo superaste. Se suman los gastos personales y compartidos de esa categoría. Guarda 0 para
-        quitar el límite solo ese mes.
-      </p>
+      <>
+        <p>
+          Agua, Luz y Gas tienen límites separados. Para agregar otra, toca <b>Nueva categoría</b> en{' '}
+          <b>Presupuesto</b> o al anotar un gasto. Escribe el nombre y toca <b>Crear categoría</b>. Ambos
+          podrán usarla en cualquier mes.
+        </p>
+        <p>
+          Si la creas desde un gasto, queda seleccionada. Recuerda guardar el movimiento. Las compras
+          anteriores en <b>Servicios</b> conservan su categoría hasta que las edites.
+        </p>
+        <p>
+          En <b>Presupuesto</b>, elige el mes, toca una categoría y guarda tu límite. Verás cuánto queda
+          o cuánto lo superaste. Se suman los gastos personales y compartidos de esa categoría. Guarda 0
+          para quitar el límite solo ese mes.
+        </p>
+      </>
     ),
   },
   {

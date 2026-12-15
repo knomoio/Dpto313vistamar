@@ -1,4 +1,7 @@
 rules_version = '2';
+// One household. config/access holds two administrator-provisioned UIDs.
+// categories/{lowercase name} is immutable. Movements and monthly budgets
+// store its exact display name or a built-in label. All client writes are audited.
 service cloud.firestore {
   match /databases/{database}/documents {
     function member() {
@@ -24,8 +27,26 @@ service cloud.firestore {
     function label(s, max) {
       return s is string && s.size() <= max && s.matches('.*[^\\s].*');
     }
+    function builtIn(c) {
+      return c in ['Arriendo','Gastos comunes','Servicios','Supermercado','Transporte','Mascotas',
+        'Salud','Ocio','Otros','Agua','Luz','Gas'];
+    }
+    function validName(c) {
+      return c is string && c.size() <= 32
+        && c.matches('[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+([ &.-][a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+)*');
+    }
     function category(c) {
-      return c in ['Arriendo','Gastos comunes','Servicios','Supermercado','Transporte','Mascotas','Salud','Ocio','Otros'];
+      return builtIn(c) || (validName(c)
+        && get(/databases/$(database)/documents/categories/$(c.lower())).data.name == c);
+    }
+    match /categories/{id} {
+      function valid(d) {
+        return validWrite(d, ['name']) && validName(d.name) && id == d.name.lower()
+          && !(id in ['arriendo','gastos comunes','servicios','supermercado','transporte','mascotas',
+            'salud','ocio','otros','agua','luz','gas','ingresos','deudas','reembolso']);
+      }
+      allow read: if member();
+      allow create: if valid(request.resource.data);
     }
     function date(s) {
       return s is string && (

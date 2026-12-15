@@ -13,6 +13,9 @@ import {
   ChevronRight,
   CircleDollarSign,
   CreditCard,
+  Droplets,
+  Flame,
+  Tag,
   Ellipsis,
   HeartPulse,
   House,
@@ -44,6 +47,7 @@ import {
   type RecordOf,
   type Save,
 } from './finance'
+import { NewCategory } from './NewCategory'
 import { GuideButton } from './Guide'
 import type { Session } from './session'
 import { Editor, type Edit } from './Editor'
@@ -51,16 +55,24 @@ import { Editor, type Edit } from './Editor'
 const pages = ['Resumen', 'Movimientos', 'Deudas', 'Presupuesto'] as const
 type Page = (typeof pages)[number]
 const icons = [LayoutDashboard, ArrowLeftRight, CreditCard, ChartPie]
-const categoryIcon: Record<Category, [LucideIcon, string]> = {
-  Arriendo: [House, 'violet'],
-  'Gastos comunes': [Building2, 'blue'],
-  Servicios: [Zap, 'amber'],
-  Supermercado: [ShoppingCart, 'green'],
-  Transporte: [Car, 'sky'],
-  Mascotas: [PawPrint, 'rose'],
-  Salud: [HeartPulse, 'rose'],
-  Ocio: [Ticket, 'amber'],
-  Otros: [Ellipsis, 'blue'],
+const categoryIcons = new Map<Category, [LucideIcon, string]>(
+  Object.entries({
+    Arriendo: [House, 'violet'],
+    'Gastos comunes': [Building2, 'blue'],
+    Servicios: [Building2, 'amber'],
+    Agua: [Droplets, 'blue'],
+    Luz: [Zap, 'amber'],
+    Gas: [Flame, 'rose'],
+    Supermercado: [ShoppingCart, 'green'],
+    Transporte: [Car, 'sky'],
+    Mascotas: [PawPrint, 'rose'],
+    Salud: [HeartPulse, 'rose'],
+    Ocio: [Ticket, 'amber'],
+    Otros: [Ellipsis, 'blue'],
+  } satisfies Record<string, [LucideIcon, string]>),
+)
+function categoryIcon(name: string): [LucideIcon, string] {
+  return categoryIcons.get(name) ?? [Tag, 'violet']
 }
 function Badge({ pair: [Icon, color] }: { pair: [LucideIcon, string] }) {
   return (
@@ -204,7 +216,7 @@ export function HomeApp({ session }: { session: Session }) {
     const movements = data.movements
       .filter((m) => m.date.startsWith(month))
       .sort((a, b) => b.date.localeCompare(a.date) || +b.editedAt - +a.editedAt)
-    const budgets = budgetRows(data.budgets, totals.spent, month)
+    const budgets = budgetRows(data.budgets, totals.spent, month, data.categories)
     const active = data.debts
       .filter((d) => d.status === 'Activa')
       .sort((a, b) => a.due.localeCompare(b.due))
@@ -250,7 +262,13 @@ export function HomeApp({ session }: { session: Session }) {
             <button className="link" onClick={() => go('Presupuesto')}>
               Editar <Pencil size={14} />
             </button>
-          ) : null
+          ) : (
+            <NewCategory
+              session={session}
+              categories={data.categories}
+              created={() => setStatus('Guardado · Categoría creada')}
+            />
+          )
         }
       >
         <div className="budgetTotal">
@@ -267,7 +285,7 @@ export function HomeApp({ session }: { session: Session }) {
               className="budgetRow"
               onClick={() => setEdit({ table: 'budgets', record: budget, category })}
             >
-              <Badge pair={categoryIcon[category]} />
+              <Badge pair={categoryIcon(category)} />
               <span className="flex1">
                 <span className="budgetLabel">
                   <b>{category}</b>
@@ -278,7 +296,7 @@ export function HomeApp({ session }: { session: Session }) {
                 </span>
                 <span className="track">
                   <i
-                    className={remaining < 0 ? 'over' : categoryIcon[category][1]}
+                    className={remaining < 0 ? 'over' : categoryIcon(category)[1]}
                     style={{
                       width: (limit ? Math.min(100, (actual * 100) / limit) : actual ? 100 : 0) + '%',
                     }}
@@ -426,7 +444,7 @@ export function HomeApp({ session }: { session: Session }) {
                   ? [CreditCard, 'blue']
                   : m.kind === 'refund'
                     ? [ArrowLeftRight, 'violet']
-                    : categoryIcon[m.category as Category]
+                    : categoryIcon(m.category)
             }
           />
           <span className="flex1">

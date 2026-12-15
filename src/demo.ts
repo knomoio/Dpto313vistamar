@@ -68,19 +68,18 @@ export function demoSession(): Session {
       movement('Supermercado', 48500, 'Supermercado', 1, '10'),
       movement('Bencina', 48200, 'Transporte', 1, '11'),
     ],
-    budgets: categories
-      .slice(0, 6)
-      .map((category, i) => ({
-        ...audit(budgetId(month, category)),
-        month,
-        category,
-        amount: [650000, 110000, 95000, 320000, 140000, 80000][i],
-      })),
+    budgets: categories.slice(0, 6).map((category, i) => ({
+      ...audit(budgetId(month, category)),
+      month,
+      category,
+      amount: [650000, 110000, 95000, 320000, 140000, 80000][i],
+    })),
     debts: [
       debt('tarjeta', 'Tarjeta de crédito', 475000, 92500, -2, 0),
       debt('auto', 'Crédito automotriz', 4700000, 185000, 4, 1),
       debt('estudios', 'Crédito de estudios', 2320000, 68000, 12, 0),
     ],
+    categories: [],
     settings: [],
   }
   let notify = () => {}

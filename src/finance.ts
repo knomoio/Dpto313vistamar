@@ -7,9 +7,27 @@ export const categories = [
   'Mascotas',
   'Salud',
   'Ocio',
+  'Agua',
+  'Luz',
+  'Gas',
   'Otros',
 ] as const
-export type Category = (typeof categories)[number]
+export type Category = string
+export type CustomCategory = { name: string }
+export function categoryNames(custom: CustomCategory[]) {
+  return [...categories, ...custom.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'es-CL'))]
+}
+export function categoryError(name: string, custom: CustomCategory[]) {
+  if (name.length > 32 || !/^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+([ &.-][a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+)*$/.test(name))
+    return 'Usa hasta 32 letras o números. Puedes separar palabras con un espacio, punto, guion o &.'
+  if (
+    [...categoryNames(custom), 'Ingresos', 'Deudas', 'Reembolso'].some(
+      (c) => c.toLowerCase() === name.toLowerCase(),
+    )
+  )
+    return 'Ese nombre ya está en uso. Elige otro.'
+  return ''
+}
 export const kinds = {
   income: 'Ingreso',
   expense: 'Gasto',
@@ -21,7 +39,7 @@ export type Person = 0 | 1
 export type Names = [string, string]
 export type Movement = {
   date: string
-  category: Category | 'Ingresos' | 'Deudas' | 'Reembolso'
+  category: Category
   description: string
   amount: number
   person: Person
@@ -47,6 +65,7 @@ export interface Tables {
   debts: Debt
   budgets: Budget
   settings: Settings
+  categories: CustomCategory
 }
 export type RecordOf<T> = T & { id: string; version: number; editedBy: string; editedAt: Date }
 export type Data = { [K in keyof Tables]: RecordOf<Tables[K]>[] }
@@ -56,7 +75,7 @@ export type Save = <K extends keyof Tables>(
   version: number,
   fields: Tables[K],
 ) => Promise<void>
-export const empty: Data = { movements: [], debts: [], budgets: [], settings: [] }
+export const empty: Data = { categories: [], movements: [], debts: [], budgets: [], settings: [] }
 export const maxAmount = 999_999_999_999
 export const money = (n: number) =>
   new Intl.NumberFormat('es-CL', {
@@ -107,7 +126,7 @@ export function summary(records: Movement[], month: string) {
     if (!m.date.startsWith(month)) continue
     if (m.kind === 'expense') {
       expense += m.amount
-      const category = m.category as Category
+      const category = m.category
       spent.set(category, (spent.get(category) ?? 0) + m.amount)
     }
     if (m.kind === 'income') income += m.amount
@@ -115,8 +134,13 @@ export function summary(records: Movement[], month: string) {
   }
   return { income, expense, payment, balance: income - expense - payment, owedToFirst, spent }
 }
-export function budgetRows(budgets: RecordOf<Budget>[], spent: Map<Category, number>, month: string) {
-  return categories.map((category) => {
+export function budgetRows(
+  budgets: RecordOf<Budget>[],
+  spent: Map<Category, number>,
+  month: string,
+  custom: CustomCategory[] = [],
+) {
+  return categoryNames(custom).map((category) => {
     const budget = budgets.find((b) => b.category === category && b.month === month)
     const actual = spent.get(category) ?? 0
     const limit = budget?.amount ?? 0

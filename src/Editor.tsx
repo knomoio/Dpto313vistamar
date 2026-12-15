@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Archive, ArchiveRestore, X } from 'lucide-react'
 import {
   budgetId,
-  categories,
+  categoryNames,
   kinds,
   maxAmount,
   monthName,
@@ -19,6 +19,7 @@ import {
   type Save,
   type Settings,
 } from './finance'
+import { NewCategory } from './NewCategory'
 import type { Session } from './session'
 
 export type Edit =
@@ -80,6 +81,10 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
   const debt = edit.table === 'movements' ? edit.debt : undefined
   const d = edit.table === 'debts' ? edit.record : undefined
   const [kind, setKind] = useState<Kind>(m?.kind ?? (refund ? 'refund' : debt ? 'payment' : 'expense'))
+  const [category, setCategory] = useState(m?.kind === 'expense' ? m.category : 'Supermercado')
+  const [created, setCreated] = useState(false)
+  const options = categoryNames(data.categories)
+  if (!options.includes(category)) options.push(category)
   const [shared, setShared] = useState(m?.shared ?? true)
   const [share, setShare] = useState(String(m?.share ?? data.settings[0]?.share ?? 50))
   const [person, setPerson] = useState<Person>(
@@ -192,7 +197,7 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
             archived: m?.archived ?? false,
             category:
               kind === 'expense'
-                ? (value('category') as Category)
+                ? category
                 : kind === 'income'
                   ? 'Ingresos'
                   : kind === 'payment'
@@ -264,14 +269,37 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
                 />
               </label>
               {kind === 'expense' && (
-                <label>
-                  Categoría
-                  <select name="category" defaultValue={m?.category ?? 'Supermercado'}>
-                    {categories.map((c) => (
+                <div className="categoryField">
+                  <div>
+                    <label htmlFor="expense-category">Categoría</label>
+                    <NewCategory
+                      session={session}
+                      categories={data.categories}
+                      created={(name) => {
+                        setCategory(name)
+                        setCreated(true)
+                      }}
+                    />
+                  </div>
+                  <select
+                    id="expense-category"
+                    name="category"
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value)
+                      setCreated(false)
+                    }}
+                  >
+                    {options.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
                   </select>
-                </label>
+                  {created && (
+                    <small role="status">
+                      Categoría creada. Guarda el movimiento para registrar el gasto.
+                    </small>
+                  )}
+                </div>
               )}
               {kind === 'payment' && (
                 <>

@@ -107,7 +107,8 @@ export function connect(
             let stopped = false
             function changed(source: string) {
               ready.add(source)
-              if (!stopped && ready.size === 5) receive({ ...data, movements: [...past, ...current] })
+              if (!stopped && ready.size === subscriptions.length)
+                receive({ ...data, movements: [...past, ...current] })
             }
             function error() {
               if (stopped) return
@@ -116,6 +117,16 @@ export function connect(
             }
             const options = { includeMetadataChanges: true }
             const subscriptions = [
+              onSnapshot(
+                collection(db, 'categories'),
+                options,
+                (s) => {
+                  if (s.metadata.fromCache || s.metadata.hasPendingWrites) return
+                  data.categories = s.docs.map(row<'categories'>)
+                  changed('categories')
+                },
+                error,
+              ),
               onSnapshot(
                 query(moves, where('date', '>=', month + '-01'), where('date', '<', end)),
                 options,
