@@ -74,12 +74,12 @@ El proyecto local no publica nada al guardar cambios ni al hacer push. El workfl
 
 1. Usa un proyecto Firebase dedicado, sin activar servicios de pago. Registra una aplicación web y conserva los valores públicos del SDK. Crea la base Cloud Firestore **Standard**, modo nativo, `(default)`, en modo producción. Elige la ubicación antes de crearla. No uses reglas de prueba abiertas.
 2. En **Authentication → Sign-in method** habilita Google y define el correo de asistencia en la consola. En **Authentication → Settings → Authorized domains → Add domain** añade `knomoio.github.io` sin protocolo, ruta ni barra final. Para el alta local agrega `localhost` si falta. Conserva `authDomain` tal como figura en el SDK de Firebase.
-3. Cuando autoricen el despliegue de reglas, desde el equipo administrador ejecuta los comandos siguientes. Sustituye `ID_DEL_PROYECTO` por el ID verificado. La autenticación de la CLI ocurre en el navegador.
+3. Cuando autoricen el despliegue de reglas, desde el equipo administrador ejecuta los comandos siguientes. Comprueba que el ID de la consola coincida con `guaulet-del-mar`. La autenticación de la CLI ocurre en el navegador.
 
 ```sh
 npx firebase login
 npx firebase projects:list
-npx firebase deploy --project ID_DEL_PROYECTO --only firestore:rules,firestore:indexes
+npx firebase deploy --project guaulet-del-mar --only firestore:rules,firestore:indexes
 ```
 
 4. Confirma las reglas en **Firestore → Rules** y espera que el índice de **Indexes** esté habilitado. Mientras falte `config/access` la app no puede leer ni escribir datos. El emulador no comprueba la creación de índices en la nube.
@@ -103,6 +103,9 @@ Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las regl
 
 1. Comprueba que la rama `main` de `knomoio/guauletdelmar` contenga la versión probada. El repositorio es público. Mantén fuera de Git los archivos `.env.local`, logs, dependencias y datos del hogar.
 2. En GitHub, abre [Settings → Secrets and variables → Actions → Variables](https://github.com/knomoio/guauletdelmar/settings/variables/actions). Crea cuatro **Repository variables** con los nombres de la tabla y los valores públicos del SDK. Si falta alguno, el workflow falla antes de publicar.
+
+   Como alternativa, si hay una sola app web registrada, puedes ejecutar `npm run setup:pages` desde una copia local con `npm ci`, `npx firebase login` y [GitHub CLI](https://cli.github.com/) autenticada con `gh auth login`. El comando obtiene solo la configuración pública de la app web de `guaulet-del-mar` y crea o actualiza esas cuatro variables en `knomoio/guauletdelmar`. No lee archivos de entorno, no despliega reglas y no inicia la publicación.
+
 3. En [Settings → Pages](https://github.com/knomoio/guauletdelmar/settings/pages) → **Build and deployment** elige **GitHub Actions**. En **Actions → Publicar en GitHub Pages → Run workflow** elige la rama predeterminada, marca la confirmación y ejecuta solo cuando estén listos. Se ejecutan las pruebas de cálculo, se compila y se publica únicamente `dist/`.
 4. Vite deriva `/guauletdelmar/` de `GITHUB_REPOSITORY`. Para ensayar localmente el mismo prefijo define `VITE_REPO=guauletdelmar` en `.env.local`, ejecuta `npm run build` y `npm run preview`. Abre la URL con ese prefijo.
 5. Desde dos celulares abre `https://knomoio.github.io/guauletdelmar/`, permite la ventana de Google y comprueba la sincronización con datos ficticios antes de registrar datos financieros. En futuras versiones despliega primero los índices y reglas compatibles y después la aplicación.

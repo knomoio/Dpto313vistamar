@@ -10,7 +10,8 @@
     "test": "node --import tsx tests/finance.test.ts",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-hogar",
     "test:rules": "firebase emulators:exec --only firestore --project demo-hogar \"node --import tsx tests/firestore.test.ts\"",
-    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-hogar \"playwright test\""
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-hogar \"playwright test\"",
+    "setup:pages": "node scripts/configure-pages.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
