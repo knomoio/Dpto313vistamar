@@ -107,3 +107,35 @@ test('Servicios históricos y categorías nuevas tienen límites independientes'
     0,
   )
 })
+
+test('Renombrar o eliminar mantiene el gasto y el límite sin duplicar categorías', () => {
+  const changes = [
+    { name: 'Agua', label: 'Agua potable', icon: 'water', deleted: true },
+    { name: 'Wifi', label: 'Fibra', deleted: true },
+  ]
+  const rows = budgetRows(
+    [
+      {
+        id: 'b',
+        amount: 1000,
+        month,
+        category: 'Agua',
+        editedAt: new Date(),
+        version: 1,
+        editedBy: 'a',
+      },
+    ],
+    new Map([['Agua', 400]]),
+    month,
+    changes,
+  )
+  assert.equal(rows.filter((r) => r.category === 'Agua').length, 1)
+  const water = rows.find((r) => r.category === 'Agua')
+  assert.equal(water?.label, 'Agua potable')
+  assert.equal(water?.remaining, 600)
+  assert.equal(water?.deleted, true)
+  assert.ok(!rows.some((r) => r.category === 'Wifi'))
+  assert.ok(categoryError('Fibra', changes))
+  assert.ok(categoryError('WiFi', changes))
+  assert.equal(categoryError('Fibra', changes, 'Wifi'), '')
+})

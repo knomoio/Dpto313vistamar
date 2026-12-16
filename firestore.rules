@@ -1,7 +1,7 @@
 rules_version = '2';
 // One household. config/access holds two administrator-provisioned UIDs.
-// categories/{lowercase name} is immutable. Movements and monthly budgets
-// store its exact display name or a built-in label. All client writes are audited.
+// Category names are stable keys for movements and budgets. Display labels,
+// icons and reversible deletion are versioned. Alias reservations are derived.
 service cloud.firestore {
   match /databases/{database}/documents {
     function member() {
@@ -35,18 +35,59 @@ service cloud.firestore {
       return c is string && c.size() <= 32
         && c.matches('[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+([ &.-][a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+)*');
     }
+    function reserved(id) {
+      return id in ['arriendo','gastos comunes','servicios','supermercado','transporte','mascotas',
+        'salud','ocio','otros','agua','luz','gas','ingresos','deudas','reembolso'];
+    }
+    function available(c) {
+      let path = /databases/$(database)/documents/categories/$(c.lower());
+      return existsAfter(path)
+        ? getAfter(path).data.name == c && !getAfter(path).data.get('deleted', false)
+        : builtIn(c);
+    }
     function category(c) {
-      return builtIn(c) || (validName(c)
-        && get(/databases/$(database)/documents/categories/$(c.lower())).data.name == c);
+      return validName(c) && available(c);
+    }
+    function validIcon(icon) {
+      return icon in ['house','building','water','zap','flame','cart','car','paw','health','ticket',
+        'dots','tag','wifi','phone','food','coffee','book','gift','shirt','plane','bus','tools',
+        'game','music','tv','wallet','heart','leaf','bike','baby'];
+    }
+    // A separate reservation keeps display labels unique across concurrent edits.
+    function validAlias(id, alias) {
+      return alias == id || (!reserved(alias)
+        && !existsAfter(/databases/$(database)/documents/categories/$(alias))
+        && getAfter(/databases/$(database)/documents/categoryLabels/$(alias)).data.owner == id);
     }
     match /categories/{id} {
+      function released(old, next) {
+        return old == id || old == next
+          || !existsAfter(/databases/$(database)/documents/categoryLabels/$(old));
+      }
       function valid(d) {
-        return validWrite(d, ['name']) && validName(d.name) && id == d.name.lower()
-          && !(id in ['arriendo','gastos comunes','servicios','supermercado','transporte','mascotas',
-            'salud','ocio','otros','agua','luz','gas','ingresos','deudas','reembolso']);
+        let label = d.get('label', d.name);
+        return validWrite(d, ['name','label','icon','deleted'])
+          && validName(d.name) && id == d.name.lower()
+          && (!reserved(id) || (builtIn(d.name) && d.keys().hasAll(['label','icon','deleted'])))
+          && (resource == null || (d.name == resource.data.name
+            && released(resource.data.get('label', d.name).lower(), label.lower())))
+          && validName(label) && validIcon(d.get('icon', 'tag')) && d.get('deleted', false) is bool
+          && !existsAfter(/databases/$(database)/documents/categoryLabels/$(id))
+          && validAlias(id, label.lower());
       }
       allow read: if member();
-      allow create: if valid(request.resource.data);
+      allow create, update: if valid(request.resource.data);
+    }
+    match /categoryLabels/{alias} {
+      function claimed(owner) {
+        return getAfter(/databases/$(database)/documents/categories/$(owner)).data.label.lower() == alias;
+      }
+      function valid(d) {
+        return d.keys().hasOnly(['owner']) && validName(d.owner) && d.owner != alias
+          && !reserved(alias) && claimed(d.owner);
+      }
+      allow create: if member() && valid(request.resource.data);
+      allow delete: if member() && !claimed(resource.data.owner);
     }
     function date(s) {
       return s is string && (
@@ -70,7 +111,8 @@ service cloud.firestore {
           && (d.debtId == '' || (d.kind == 'payment' && d.debtId is string
             && d.debtId.matches('[a-zA-Z0-9_-]{1,64}')
             && exists(/databases/$(database)/documents/debts/$(d.debtId))))
-          && ((d.kind == 'expense' && category(d.category))
+          && ((d.kind == 'expense' && (category(d.category)
+              || (resource != null && resource.data.kind == 'expense' && d.category == resource.data.category)))
             || (d.kind == 'income' && d.category == 'Ingresos')
             || (d.kind == 'payment' && d.category == 'Deudas')
             || (d.kind == 'refund' && d.category == 'Reembolso' && d.shared && d.share == 0));

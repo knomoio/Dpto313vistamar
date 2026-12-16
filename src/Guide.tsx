@@ -65,12 +65,21 @@ const topics = [
       <>
         <p>
           Agua, Luz y Gas tienen límites separados. Para agregar otra, toca <b>Nueva categoría</b> en{' '}
-          <b>Presupuesto</b> o al anotar un gasto. Escribe el nombre y toca <b>Crear categoría</b>. Ambos
-          podrán usarla en cualquier mes.
+          <b>Presupuesto</b> o al anotar un gasto. Escribe el nombre, elige un ícono y toca{' '}
+          <b>Crear categoría</b>. Ambos podrán usarla en cualquier mes.
         </p>
         <p>
           Si la creas desde un gasto, queda seleccionada. Recuerda guardar el movimiento. Las compras
           anteriores en <b>Servicios</b> conservan su categoría hasta que las edites.
+        </p>
+        <p>
+          En <b>Presupuesto → Administrar</b>, toca el lápiz para cambiar el nombre o el ícono y luego{' '}
+          <b>Guardar cambios</b>. Verán el cambio en todos los meses.
+        </p>
+        <p>
+          Para quitar una categoría, toca el basurero y confirma con <b>Eliminar</b>. Los gastos y
+          límites existentes siguen contando. En <b>Eliminadas</b> puedes restaurarla para volver a
+          usarla.
         </p>
         <p>
           En <b>Presupuesto</b>, elige el mes, toca una categoría y guarda tu límite. Verás cuánto queda

@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Plus, X } from 'lucide-react'
-import { categoryError, type CustomCategory } from './finance'
+import { IconPicker, CategoryBadge } from './CategoryIcons'
+import { cleanName, categoryError, type CustomCategory } from './finance'
 import type { Session } from './session'
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 
 export function NewCategory({ session, categories, created }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [icon, setIcon] = useState('tag')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -19,10 +21,7 @@ export function NewCategory({ session, categories, created }: Props) {
     // Portal events bubble to the movement editor even though the dialogs are siblings.
     event.stopPropagation()
     if (pending) return
-    const name = String(new FormData(event.currentTarget).get('name') ?? '')
-      .normalize('NFC')
-      .trim()
-      .replace(/\s+/g, ' ')
+    const name = cleanName(String(new FormData(event.currentTarget).get('name') ?? ''))
     const invalid = categoryError(name, categories)
     if (invalid) {
       setError(invalid)
@@ -31,7 +30,7 @@ export function NewCategory({ session, categories, created }: Props) {
     setError('')
     setPending(true)
     try {
-      await session.save('categories', name.toLowerCase(), 0, { name })
+      await session.save('categories', name.toLowerCase(), 0, { name, icon })
       dialog.current?.close()
       created(name)
     } catch (err) {
@@ -52,6 +51,7 @@ export function NewCategory({ session, categories, created }: Props) {
         aria-haspopup="dialog"
         onClick={() => {
           setError('')
+          setIcon('tag')
           dialog.current?.querySelector('form')?.reset()
           dialog.current?.showModal()
         }}
@@ -82,15 +82,21 @@ export function NewCategory({ session, categories, created }: Props) {
             </div>
             <label>
               Nombre de la categoría
-              <input
-                name="name"
-                required
-                maxLength={32}
-                disabled={pending}
-                placeholder="Ej. Internet"
-                onChange={() => setError('')}
-              />
+              <span className="categoryLine">
+                <CategoryBadge category={{ name: '', icon }} />
+                <input
+                  name="name"
+                  required
+                  maxLength={32}
+                  disabled={pending}
+                  placeholder="Ej. Internet"
+                  onChange={() => setError('')}
+                />
+              </span>
             </label>
+            <fieldset disabled={pending}>
+              <IconPicker value={icon} change={setIcon} />
+            </fieldset>
             <small>
               Ambos podrán usarla en gastos y presupuestos de cualquier mes. Cada mes tiene su propio
               límite.

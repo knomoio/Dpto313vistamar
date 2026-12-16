@@ -13,18 +13,37 @@ export const categories = [
   'Otros',
 ] as const
 export type Category = string
-export type CustomCategory = { name: string }
-export function categoryNames(custom: CustomCategory[]) {
-  return [...categories, ...custom.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'es-CL'))]
+// The original name is the stable key in legacy movements and budget IDs.
+export type CustomCategory = { name: string; label?: string; icon?: string; deleted?: boolean }
+export function categoryList(custom: (CustomCategory & { version?: number })[]) {
+  const byName = new Map(custom.map((c) => [c.name, c]))
+  const names = new Set<string>(categories)
+  for (const c of [...custom].sort((a, b) =>
+    (a.label ?? a.name).localeCompare(b.label ?? b.name, 'es-CL'),
+  ))
+    names.add(c.name)
+  return [...names].map((name) => {
+    const c = byName.get(name)
+    return {
+      name,
+      label: c?.label ?? name,
+      icon: c?.icon,
+      deleted: c?.deleted ?? false,
+      version: c?.version ?? 0,
+    }
+  })
 }
-export function categoryError(name: string, custom: CustomCategory[]) {
+export type CategoryItem = ReturnType<typeof categoryList>[number]
+export const cleanName = (value: string) => value.normalize('NFC').trim().replace(/\s+/g, ' ')
+export function categoryError(name: string, custom: CustomCategory[], editing?: string) {
   if (name.length > 32 || !/^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+([ &.-][a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]+)*$/.test(name))
     return 'Usa hasta 32 letras o números. Puedes separar palabras con un espacio, punto, guion o &.'
-  if (
-    [...categoryNames(custom), 'Ingresos', 'Deudas', 'Reembolso'].some(
-      (c) => c.toLowerCase() === name.toLowerCase(),
-    )
+  const key = name.toLowerCase()
+  const taken = categoryList(custom).find(
+    (c) => c.name !== editing && [c.name, c.label].some((n) => n.toLowerCase() === key),
   )
+  if (taken?.deleted) return 'Esa categoría está en Eliminadas. Puedes restaurarla desde Administrar.'
+  if (taken || ['ingresos', 'deudas', 'reembolso'].includes(key))
     return 'Ese nombre ya está en uso. Elige otro.'
   return ''
 }
@@ -140,10 +159,12 @@ export function budgetRows(
   month: string,
   custom: CustomCategory[] = [],
 ) {
-  return categoryNames(custom).map((category) => {
-    const budget = budgets.find((b) => b.category === category && b.month === month)
-    const actual = spent.get(category) ?? 0
-    const limit = budget?.amount ?? 0
-    return { category, budget, actual, limit, remaining: limit - actual }
-  })
+  return categoryList(custom)
+    .map(({ name: category, label, deleted }) => {
+      const budget = budgets.find((b) => b.category === category && b.month === month)
+      const actual = spent.get(category) ?? 0
+      const limit = budget?.amount ?? 0
+      return { category, label, deleted, budget, actual, limit, remaining: limit - actual }
+    })
+    .filter((b) => !b.deleted || b.actual || b.limit)
 }

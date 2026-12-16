@@ -195,6 +195,14 @@ export function connect(
             await runTransaction(db, async (tx) => {
               const snap = await tx.get(ref)
               if ((snap.data()?.version ?? 0) !== version) throw conflict()
+              if (table === 'categories') {
+                const before = snap.data()?.label?.toLowerCase() ?? id
+                const after = 'label' in fields ? (fields.label?.toLowerCase() ?? id) : id
+                if (before !== after) {
+                  if (before !== id) tx.delete(doc(db, 'categoryLabels', before))
+                  if (after !== id) tx.set(doc(db, 'categoryLabels', after), { owner: id })
+                }
+              }
               tx.set(ref, {
                 ...fields,
                 version: version + 1,

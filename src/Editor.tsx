@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Archive, ArchiveRestore, X } from 'lucide-react'
 import {
   budgetId,
-  categoryNames,
+  categoryList,
   kinds,
   maxAmount,
   monthName,
@@ -81,10 +81,20 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
   const debt = edit.table === 'movements' ? edit.debt : undefined
   const d = edit.table === 'debts' ? edit.record : undefined
   const [kind, setKind] = useState<Kind>(m?.kind ?? (refund ? 'refund' : debt ? 'payment' : 'expense'))
-  const [category, setCategory] = useState(m?.kind === 'expense' ? m.category : 'Supermercado')
+  const catalog = categoryList(data.categories)
+  const active = catalog.filter((c) => !c.deleted)
+  const original = m?.kind === 'expense' ? m.category : undefined
+  const [category, setCategory] = useState(
+    original ?? active.find((c) => c.name === 'Supermercado')?.name ?? active[0]?.name ?? '',
+  )
   const [created, setCreated] = useState(false)
-  const options = categoryNames(data.categories)
-  if (!options.includes(category)) options.push(category)
+  const selected = catalog.find((c) => c.name === category)
+  const deletedSelection = selected?.deleted && original !== category
+  const budgetCategory =
+    edit.table === 'budgets' ? catalog.find((c) => c.name === edit.category) : undefined
+  const blocked =
+    budgetCategory?.deleted ||
+    (edit.table === 'movements' && kind === 'expense' && (!category || deletedSelection))
   const [shared, setShared] = useState(m?.shared ?? true)
   const [share, setShare] = useState(String(m?.share ?? data.settings[0]?.share ?? 50))
   const [person, setPerson] = useState<Person>(
@@ -102,7 +112,7 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
     edit.table === 'settings'
       ? 'Reparto estándar'
       : edit.table === 'budgets'
-        ? edit.category
+        ? (budgetCategory?.label ?? edit.category)
         : edit.table === 'debts'
           ? d
             ? 'Editar deuda'
@@ -163,6 +173,7 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (blocked) return
     const f = new FormData(event.currentTarget)
     const value = (key: string) => String(f.get(key) ?? '').trim()
     const amount = Number(value('amount'))
@@ -284,17 +295,31 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
                   <select
                     id="expense-category"
                     name="category"
-                    value={category}
+                    value={deletedSelection ? '' : category}
                     onChange={(e) => {
                       setCategory(e.target.value)
                       setCreated(false)
                     }}
                   >
-                    {options.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
+                    {(!category || deletedSelection) && (
+                      <option value="" disabled>
+                        Elige una categoría
+                      </option>
+                    )}
+                    {created && !selected && <option value={category}>{category}</option>}
+                    {catalog
+                      .filter((c) => !c.deleted || c.name === original)
+                      .map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.label}
+                          {c.deleted ? ' · Eliminada' : ''}
+                        </option>
+                      ))}
                   </select>
-                  {created && (
+                  {deletedSelection && (
+                    <small role="alert">Esta categoría se eliminó. Elige otra.</small>
+                  )}
+                  {created && !deletedSelection && (
                     <small role="status">
                       Categoría creada. Guarda el movimiento para registrar el gasto.
                     </small>
@@ -387,6 +412,9 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
                 min={0}
                 value={edit.record?.amount}
               />
+              {budgetCategory?.deleted && (
+                <small role="alert">Esta categoría se eliminó. Restáurala para cambiar el límite.</small>
+              )}
               <small>Escribe 0 para quitar el límite de esta categoría solo en este mes.</small>
             </>
           )}
@@ -426,7 +454,7 @@ export function Editor({ edit, data, session, month, save, close }: Props) {
               )}
             </button>
           )}
-          <button disabled={pending} className="primary" type="submit">
+          <button disabled={pending || blocked} className="primary" type="submit">
             {pending ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

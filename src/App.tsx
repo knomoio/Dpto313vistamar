@@ -3,9 +3,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  Building2,
   CalendarDays,
-  Car,
   ChartPie,
   Check,
   ChevronDown,
@@ -13,26 +11,17 @@ import {
   ChevronRight,
   CircleDollarSign,
   CreditCard,
-  Droplets,
-  Flame,
-  Tag,
-  Ellipsis,
-  HeartPulse,
-  House,
   LayoutDashboard,
   LogOut,
-  PawPrint,
   Pencil,
   Plus,
   Settings2,
-  ShoppingCart,
-  Ticket,
   Wallet,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import {
   budgetRows,
+  categoryList,
   kinds,
   money,
   monthName,
@@ -40,13 +29,14 @@ import {
   shortDate,
   summary,
   today,
-  type Category,
   type Data,
   type Movement,
   type Names,
   type RecordOf,
   type Save,
 } from './finance'
+import { ManageCategories } from './ManageCategories'
+import { categoryIcon } from './CategoryIcons'
 import { NewCategory } from './NewCategory'
 import { GuideButton } from './Guide'
 import type { Session } from './session'
@@ -55,25 +45,6 @@ import { Editor, type Edit } from './Editor'
 const pages = ['Resumen', 'Movimientos', 'Deudas', 'Presupuesto'] as const
 type Page = (typeof pages)[number]
 const icons = [LayoutDashboard, ArrowLeftRight, CreditCard, ChartPie]
-const categoryIcons = new Map<Category, [LucideIcon, string]>(
-  Object.entries({
-    Arriendo: [House, 'violet'],
-    'Gastos comunes': [Building2, 'blue'],
-    Servicios: [Building2, 'amber'],
-    Agua: [Droplets, 'blue'],
-    Luz: [Zap, 'amber'],
-    Gas: [Flame, 'rose'],
-    Supermercado: [ShoppingCart, 'green'],
-    Transporte: [Car, 'sky'],
-    Mascotas: [PawPrint, 'rose'],
-    Salud: [HeartPulse, 'rose'],
-    Ocio: [Ticket, 'amber'],
-    Otros: [Ellipsis, 'blue'],
-  } satisfies Record<string, [LucideIcon, string]>),
-)
-function categoryIcon(name: string): [LucideIcon, string] {
-  return categoryIcons.get(name) ?? [Tag, 'violet']
-}
 function Badge({ pair: [Icon, color] }: { pair: [LucideIcon, string] }) {
   return (
     <span className={'badge ' + color}>
@@ -216,6 +187,8 @@ export function HomeApp({ session }: { session: Session }) {
     const movements = data.movements
       .filter((m) => m.date.startsWith(month))
       .sort((a, b) => b.date.localeCompare(a.date) || +b.editedAt - +a.editedAt)
+    const catalog = new Map(categoryList(data.categories).map((c) => [c.name, c]))
+    const icon = (name: string) => categoryIcon(catalog.get(name) ?? { name })
     const budgets = budgetRows(data.budgets, totals.spent, month, data.categories)
     const active = data.debts
       .filter((d) => d.status === 'Activa')
@@ -263,11 +236,14 @@ export function HomeApp({ session }: { session: Session }) {
               Editar <Pencil size={14} />
             </button>
           ) : (
-            <NewCategory
-              session={session}
-              categories={data.categories}
-              created={() => setStatus('Guardado · Categoría creada')}
-            />
+            <div className="categoryActions">
+              <NewCategory
+                session={session}
+                categories={data.categories}
+                created={() => setStatus('Guardado · Categoría creada')}
+              />
+              <ManageCategories categories={data.categories} save={session.save} />
+            </div>
           )
         }
       >
@@ -279,16 +255,20 @@ export function HomeApp({ session }: { session: Session }) {
         </div>
         {budgets
           .filter((b) => !summaryPage || b.limit || b.actual)
-          .map(({ category, actual, limit, remaining, budget }) => (
+          .map(({ category, label, deleted, actual, limit, remaining, budget }) => (
             <button
               key={category}
               className="budgetRow"
+              disabled={deleted}
               onClick={() => setEdit({ table: 'budgets', record: budget, category })}
             >
-              <Badge pair={categoryIcon(category)} />
+              <Badge pair={icon(category)} />
               <span className="flex1">
                 <span className="budgetLabel">
-                  <b>{category}</b>
+                  <b>
+                    {label}
+                    {deleted ? ' · Eliminada' : ''}
+                  </b>
                   <span>
                     <b className={remaining < 0 ? 'late' : ''}>{money(actual)}</b> /{' '}
                     {limit ? money(limit) : 'Sin definir'}
@@ -296,7 +276,7 @@ export function HomeApp({ session }: { session: Session }) {
                 </span>
                 <span className="track">
                   <i
-                    className={remaining < 0 ? 'over' : categoryIcon(category)[1]}
+                    className={remaining < 0 ? 'over' : icon(category)[1]}
                     style={{
                       width: (limit ? Math.min(100, (actual * 100) / limit) : actual ? 100 : 0) + '%',
                     }}
@@ -308,16 +288,11 @@ export function HomeApp({ session }: { session: Session }) {
                   </small>
                 )}
               </span>
-              {!summaryPage && <Pencil size={16} />}
+              {!summaryPage && !deleted && <Pencil size={16} />}
             </button>
           ))}
-        {!totalBudget && (
-          <button
-            className="link"
-            onClick={() =>
-              summaryPage ? go('Presupuesto') : setEdit({ table: 'budgets', category: 'Arriendo' })
-            }
-          >
+        {!totalBudget && summaryPage && (
+          <button className="link" onClick={() => go('Presupuesto')}>
             Configurar presupuesto
           </button>
         )}
@@ -444,13 +419,13 @@ export function HomeApp({ session }: { session: Session }) {
                   ? [CreditCard, 'blue']
                   : m.kind === 'refund'
                     ? [ArrowLeftRight, 'violet']
-                    : categoryIcon(m.category)
+                    : icon(m.category)
             }
           />
           <span className="flex1">
             <b>{m.description}</b>
             <small>
-              {shortDate(m.date)} · {m.category} · {names[m.person]}
+              {shortDate(m.date)} · {catalog.get(m.category)?.label ?? m.category} · {names[m.person]}
               {m.kind === 'refund'
                 ? ' → ' + names[1 - m.person]
                 : m.shared

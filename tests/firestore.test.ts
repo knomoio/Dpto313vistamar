@@ -17,6 +17,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
   setLogLevel,
 } from 'firebase/firestore'
 
@@ -208,4 +209,61 @@ test('Categorías del hogar, nombres únicos, permisos y referencias válidas', 
     await assertSucceeds(expense(label))
     await assertSucceeds(budget(label))
   }
+})
+
+test('Renombrar, reservar nombres, cambiar ícono, eliminar y restaurar sin perder registros', async () => {
+  const db = client('uno')
+  const cat = doc(db, 'categories/agua')
+  const alias = doc(db, 'categoryLabels/agua potable')
+  const row = { ...audit, name: 'Agua', label: 'Agua potable', icon: 'water', deleted: false }
+  await assertFails(setDoc(cat, row))
+  await assertFails(setDoc(alias, { owner: 'agua' }))
+  const batch = writeBatch(db)
+  batch.set(cat, row)
+  batch.set(alias, { owner: 'agua' })
+  await assertSucceeds(batch.commit())
+  await assertFails(deleteDoc(alias))
+  await assertFails(setDoc(doc(db, 'categories/agua potable'), { ...audit, name: 'Agua potable' }))
+  const edit = { ...row, version: 2 }
+  for (const change of [
+    { label: 'Gas' },
+    { icon: 'bad' },
+    { name: 'AGUA' },
+    { label: '   ' },
+    { deleted: 1 },
+    { version: 1 },
+    { editedBy: 'dos' },
+  ]) {
+    await assertFails(setDoc(cat, { ...edit, ...change }))
+  }
+  await assertFails(setDoc(doc(client('tres'), 'categories/agua'), { ...edit, editedBy: 'tres' }))
+  await assertSucceeds(setDoc(cat, { ...edit, icon: 'leaf', deleted: true }))
+  await assertFails(setDoc(doc(db, 'movements/newWater'), { ...entry, ...audit, category: 'Agua' }))
+  await assertFails(
+    setDoc(doc(db, 'budgets/2026-03_Agua'), {
+      ...audit,
+      category: 'Agua',
+      month: '2026-03',
+      amount: 3000,
+    }),
+  )
+  await assertSucceeds(updateDoc(doc(db, 'movements/test-Agua'), { ...audit, amount: 200, version: 2 }))
+  await assertFails(deleteDoc(cat))
+  const back = writeBatch(db)
+  back.set(cat, { ...row, label: 'Agua', version: 3 })
+  back.delete(alias)
+  await assertSucceeds(back.commit())
+  await assertSucceeds(setDoc(doc(db, 'movements/newWater'), { ...entry, ...audit, category: 'Agua' }))
+  await assertSucceeds(setDoc(doc(db, 'categories/agua potable'), { ...audit, name: 'Agua potable' }))
+  await assertSucceeds(
+    updateDoc(doc(db, 'categories/telefonía móvil'), {
+      ...audit,
+      version: 2,
+      icon: 'phone',
+      deleted: true,
+    }),
+  )
+  await assertFails(
+    setDoc(doc(db, 'movements/phone'), { ...entry, ...audit, category: 'Telefonía móvil' }),
+  )
 })

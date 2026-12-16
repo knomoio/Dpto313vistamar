@@ -1110,3 +1110,116 @@ form .panelHead h2 {
 form .panelHead .icon {
   flex: none;
 }
+.categoryActions,
+.categoryLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.categoryActions {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.categoryActions .link {
+  min-height: 40px;
+}
+.categoryLine input {
+  flex: 1;
+}
+.categoryLine .badge {
+  width: 35px;
+  height: 35px;
+}
+.manage[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+.manage > .panelHead {
+  padding: 10px 12px 10px 20px;
+  margin: 0;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.manage .icon {
+  width: 42px;
+  height: 42px;
+}
+.manage form,
+.categoryList {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.categoryList {
+  padding: 0 16px 12px;
+}
+.categoryList .categoryLine {
+  min-height: 56px;
+  border-bottom: 1px solid var(--border);
+  gap: 6px;
+}
+.categoryList summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--purple);
+  padding: 14px 2px;
+}
+.categoryList [role='status'] {
+  color: #0e7863;
+  font-weight: 700;
+}
+.manage .remove {
+  color: #bf3550;
+}
+.manage .danger {
+  background: #bf3550;
+}
+.manage .actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.manage .actions .primary {
+  padding: 0 12px;
+}
+.iconPicker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.iconPicker legend {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.iconPicker button {
+  transition: none;
+  min-height: 44px;
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--tint);
+  border: 2px solid transparent;
+}
+.iconPicker button[aria-pressed='true'] {
+  background: var(--purple);
+  color: white;
+}
+.iconPicker button:hover {
+  border-color: var(--purple);
+}
+.budgetRow:disabled {
+  opacity: 1;
+}
+.budgetRow:disabled .budgetLabel > b {
+  color: var(--muted);
+}
+@media (max-width: 400px) {
+  .manage form,
+  dialog form:has(.iconPicker) {
+    padding: 16px;
+  }
+}
+@media (max-width: 345px) {
+  .iconPicker {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
