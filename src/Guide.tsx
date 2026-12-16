@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   BookOpen,
   ChartPie,
+  ChartColumn,
   ChevronDown,
   CreditCard,
   LockKeyhole,
@@ -39,6 +40,31 @@ const topics = [
         ingresos al restar gastos y pagos de deuda. <b>Entre nosotros</b> muestra cuánto se deben en
         total hasta ese mes, incluidos los pendientes anteriores.
       </p>
+    ),
+  },
+  {
+    icon: ChartColumn,
+    title: 'Comparar gastos y porcentajes',
+    body: (
+      <>
+        <p>
+          En <b>¿En qué gastamos?</b>, elige todos los gastos, los compartidos o los personales. El
+          filtro cambia solo el gráfico. Los pagos de deuda y reembolsos quedan fuera.
+        </p>
+        <p>
+          En <b>Por categoría</b>, toca el anillo o una fila para ver las compras de mayor a menor. El
+          porcentaje indica la parte del gasto del mes que corresponde a esa categoría dentro del filtro.
+        </p>
+        <p>
+          En <b>Por mes</b>, compara el mes seleccionado y los cinco anteriores. Elige una categoría o
+          todas. Toca una barra para ver el monto exacto y usa <b>Ver desglose del mes</b> para abrir ese
+          mes.
+        </p>
+        <p>
+          El porcentaje en <b>Presupuesto</b> indica cuánto del límite se ha usado. Si gastaron $60.000
+          de $80.000, verán 75%. Si superan el límite, verán el porcentaje real en rojo.
+        </p>
+      </>
     ),
   },
   {

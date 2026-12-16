@@ -44,6 +44,15 @@ Usa dos UID diferentes y alias cortos. Respeta el orden para siempre. Los movimi
 
 **Revocar acceso**. En Firestore reemplaza el UID correspondiente por una cadena vacía y conserva el otro elemento en su posición. Guarda el documento. La cuenta retirada pierde el permiso y las sesiones conectadas dejan de mostrar el hogar. Deshabilita también esa cuenta en Authentication si corresponde. Para restablecer esa posición usa el UID verificado de la misma persona. Eliminar el documento cierra el acceso de ambos. Una revocación no borra datos ya vistos o copiados y un dispositivo desconectado puede conservar su vista en memoria hasta reconectarse o cerrar la sesión.
 
+## Explorar los gastos
+
+En **Resumen → ¿En qué gastamos?**, elige todos los gastos, solo compartidos o solo personales. El filtro se aplica al gráfico. Los totales del hogar y el presupuesto siguen mostrando el mes completo.
+
+- **Por categoría** ordena el gasto de mayor a menor. Toca una sección del anillo o una fila para revisar los movimientos de esa categoría y comparar por mes. La columna **Del total** divide cada monto por la suma de gastos del mes con el filtro seleccionado.
+- **Por mes** compara el mes elegido y los cinco anteriores, incluso al cambiar de año. Puedes elegir una categoría, tocar una barra para ver el monto exacto y abrir **Ver desglose del mes**. Si el mes anterior no tiene gasto, se omite la variación porcentual.
+- En **Presupuesto**, cada porcentaje indica cuánto del límite se usó. Los excesos superan el 100 % y se destacan en rojo. Si falta el límite, se indica **Sin límite**. El porcentaje global compara todos los gastos con la suma de los límites del mes, incluidos los gastos de categorías sin límite.
+- Se excluyen movimientos archivados, ingresos, pagos de deuda y reembolsos internos.
+
 ## Administrar categorías de gastos
 
 En **Presupuesto** o al registrar un **Gasto**, toca **Nueva categoría**, escribe el nombre, elige un ícono y pulsa **Crear categoría**. Queda disponible para ambos en todos los meses. Si la creas al registrar un gasto queda seleccionada automáticamente. Guarda también el movimiento. Puedes fijar un límite independiente por mes al tocar la categoría en **Presupuesto**.
@@ -125,6 +134,6 @@ Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las regl
 ## Datos, privacidad y límites
 
 - La aplicación usa memoria para Firebase Authentication y Firestore. No habilita caché persistente, almacenamiento local de movimientos ni trabajo sin conexión. Al recargar hay que volver a entrar. Al salir se cancelan las suscripciones, se desmonta el panel, se cierra Firebase y se recarga la página.
-- Se escuchan `config/access`, `settings/share`, las categorías del hogar, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
+- Se escuchan `config/access`, `settings/share`, las categorías del hogar, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. La vista por mes reutiliza esos datos y, si el filtro incluye gastos personales, escucha también los movimientos personales activos de los cinco meses previos. Usa el índice existente de `shared`, `archived` y `date`, filtra los gastos y cancela esa escucha al salir de la vista. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
 - `movements`, `debts`, `budgets` y `settings/share` guardan `version`, `editedBy` y `editedAt`. Una transacción comprueba la versión original y las reglas exigen el siguiente número, el UID autenticado y la hora del servidor. Si alguien editó primero, cierra y vuelve a abrir el formulario para revisar los cambios. Se conserva la última edición, sin historial completo.
 - Las categorías propias y los cambios a las iniciales viven en `categories/{nombre original en minúsculas}` con `name` fijo y los campos de auditoría. Los campos opcionales `label`, `icon` y `deleted` son compatibles con los documentos anteriores. El cambio de nombre reserva el nuevo nombre visible en `categoryLabels/{nombre visible en minúsculas}` y libera la reserva anterior en la misma transacción. Los gastos y presupuestos conservan las referencias originales. Las reglas verifican la referencia exacta al guardar un gasto o un presupuesto. Se mantienen las categorías iniciales en el código y en las reglas. Para actualizar una instalación anterior, despliega primero las reglas, después Pages y recarga ambos celulares antes de usar las nuevas categorías.

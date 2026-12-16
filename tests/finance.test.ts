@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { chartMonths, percent, spendingByMonth } from '../src/spending'
 import assert from 'node:assert/strict'
 import { categoryError, budgetRows, summary, today, shift, type Movement } from '../src/finance'
 
@@ -138,4 +139,48 @@ test('Renombrar o eliminar mantiene el gasto y el límite sin duplicar categorí
   assert.ok(categoryError('Fibra', changes))
   assert.ok(categoryError('WiFi', changes))
   assert.equal(categoryError('Fibra', changes, 'Wifi'), '')
+})
+
+test('Porcentaje del gasto y uso del presupuesto sin recortar excesos', () => {
+  assert.equal(percent(0, 500), '0%')
+  assert.equal(percent(1, 3), '33,3%')
+  assert.equal(percent(500, 500), '100%')
+  assert.equal(percent(750, 500), '150%')
+  assert.equal(percent(200, 0), 'Sin límite')
+  assert.equal(percent(1, 20000), '<0,1%')
+  assert.equal(percent(10001, 10000), '>100%')
+})
+test('El gráfico ordena ítems y categorías, completa meses y separa gastos personales', () => {
+  const range = chartMonths('2026-03')
+  assert.deepEqual(range, ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03'])
+  assert.deepEqual(chartMonths('2000-01'), ['2000-01'])
+  const records: Movement[] = [
+    item,
+    { ...item, amount: 200, shared: false },
+    { ...item, amount: 220, category: 'Agua' },
+    { ...item, date: '2025-12-23', amount: 45, shared: false },
+    { ...item, date: '2025-09-30' },
+    { ...item, date: '2026-04-01' },
+    { ...item, archived: true },
+    { ...item, kind: 'income' },
+    { ...item, kind: 'payment' },
+    { ...item, kind: 'refund' },
+  ]
+  const all = spendingByMonth(records, range, 'Todos los gastos')
+  assert.deepEqual(
+    all.map((m) => m.total),
+    [0, 0, 45, 0, 0, 521],
+  )
+  assert.deepEqual(
+    all[5].ranked.map((r) => r.name),
+    ['Mascotas', 'Agua'],
+  )
+  assert.deepEqual(
+    all[5].ranked[0].entries.map((i) => i.amount),
+    [200, 101],
+  )
+  assert.equal(all[5].total, summary(records, month).expense)
+  assert.equal(spendingByMonth(records, range, 'Compartidos')[5].total, 321)
+  assert.equal(spendingByMonth(records, range, 'Personales')[5].total, 200)
+  assert.equal(spendingByMonth(records, range, 'Todos los gastos', 'Agua')[5].total, 220)
 })

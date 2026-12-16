@@ -1,0 +1,432 @@
+.spending {
+  margin-bottom: var(--gap);
+  font-variant-numeric: tabular-nums;
+}
+.chartHead,
+.chartModes,
+.chartScope,
+.monthChartTools,
+.chartEntries > div,
+.rankRow > span:first-child {
+  display: flex;
+  align-items: center;
+}
+.chartHead {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.chartHead h2 {
+  margin-right: auto;
+}
+.chartModes {
+  flex: none;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f3f3fa;
+}
+.chartModes button {
+  min-height: 35px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #666c83;
+}
+.chartModes [aria-pressed='true'] {
+  background: white;
+  color: var(--purple);
+  box-shadow: 0 2px 6px #34266816;
+}
+.chartScope {
+  position: relative;
+}
+.chartScope svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+  color: var(--purple);
+}
+.spending select {
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 40px;
+  padding: 7px 8px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.chartScope select {
+  padding-left: 33px;
+}
+.chartBody {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.83fr) minmax(0, 1.65fr);
+  gap: clamp(24px, 4.5vw, 68px);
+  margin-top: 20px;
+  align-items: center;
+}
+.ringBlock {
+  display: grid;
+  place-items: center;
+}
+.ring {
+  width: min(226px, 100%);
+  aspect-ratio: 1;
+  position: relative;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ring circle {
+  cursor: pointer;
+  transition:
+    stroke-width 0.15s,
+    opacity 0.15s;
+}
+.ring circle:hover {
+  stroke-width: 29;
+}
+.ringCenter {
+  pointer-events: none;
+  position: absolute;
+  inset: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+}
+.ringCenter strong {
+  font-size: clamp(19px, 2vw, 24px);
+  overflow-wrap: anywhere;
+}
+.ringCenter strong.largeAmount {
+  font-size: 15px;
+}
+.ringCenter small {
+  font-size: 12px;
+  font-weight: 650;
+}
+.ranking {
+  min-width: 0;
+}
+.rankHeader,
+.rankRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, auto) 78px 16px;
+  gap: 12px;
+  width: 100%;
+  text-align: right;
+  align-items: center;
+  padding: 0 9px;
+}
+.rankHeader {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+.rankHeader span:first-child {
+  text-align: left;
+}
+.rankItem + .rankItem {
+  border-top: 1px solid #f0f1f7;
+}
+.rankRow {
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: 13.5px;
+  border-radius: 9px;
+}
+.rankRow > span:first-child {
+  gap: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rankRow i {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  flex: none;
+}
+.rankRow b {
+  overflow-wrap: anywhere;
+}
+.rankRow > span:nth-child(3) {
+  color: #54438b;
+}
+.rankRow svg {
+  color: var(--muted);
+}
+.rankRow:hover,
+.rankItem.active {
+  background: #f6f4ff;
+}
+.rankItem.active {
+  border-radius: 12px;
+}
+.rankItem.active svg.lucide-chevron-down {
+  transform: rotate(180deg);
+}
+.rankDetails {
+  padding: 0 10px 9px 30px;
+}
+.chartEntries {
+  max-height: 155px;
+  overflow: auto;
+}
+.chartEntries > div {
+  gap: 12px;
+  justify-content: space-between;
+  padding: 7px 0;
+  color: #585e78;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.chartEntries b {
+  flex: none;
+}
+.allRanks {
+  margin: 6px 0 0 8px;
+}
+.emptyChart {
+  margin: 20px 0 4px;
+  text-align: center;
+  padding: 15px 0;
+}
+.monthChartTools {
+  margin-top: 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.monthChartTools select {
+  width: auto;
+  color: #33374d;
+}
+.monthReadout {
+  border-radius: 14px;
+  background: #f7f6fe;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 20px;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.monthReadout strong {
+  font-size: 26px;
+}
+.monthReadout small {
+  color: #525975;
+}
+.monthBars {
+  display: flex;
+  height: 210px;
+  padding-top: 26px;
+  background: linear-gradient(to top, #e9eaf4 1px, transparent 1px) 0 0 / 100% 25%;
+  background-clip: content-box;
+  background-origin: content-box;
+}
+.monthBars button {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.barPlot {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  width: 100%;
+  flex: 1;
+}
+.barFill {
+  position: relative;
+  width: min(54%, 58px);
+  border-radius: 9px 9px 2px 2px;
+  background: #c4b5fa;
+}
+.barFill > span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.monthBars button[aria-pressed='true'] {
+  color: #6241cd;
+  font-weight: 800;
+}
+.monthBars button[aria-pressed='true'] .barFill {
+  background: linear-gradient(#8b6bf9, #6541db);
+}
+.monthBars button:hover .barFill {
+  background: #977af4;
+}
+.usage {
+  display: inline-block;
+  background: #efebff;
+  color: #5a3bc1;
+  border-radius: 7px;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: 800;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.usage.late {
+  color: #b42c4a;
+  background: #ffe9ee;
+}
+.budgetLabel:not(:has(+ .track)) {
+  margin-bottom: 0;
+}
+@media (max-width: 740px) {
+  .chartHead {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .chartModes {
+    width: 100%;
+  }
+  .chartModes button {
+    flex: 1;
+    padding-inline: 3px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .chartBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .ring {
+    width: 175px;
+  }
+  .rankHeader,
+  .rankRow {
+    padding-inline: 4px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(72px, auto) 55px 15px;
+  }
+  .rankHeader {
+    font-size: 11px;
+  }
+  .rankRow {
+    font-size: 12.5px;
+  }
+  .rankRow > span:first-child {
+    gap: 7px;
+  }
+  .rankRow i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+  }
+  .rankRow b {
+    max-width: 122px;
+  }
+  .rankDetails {
+    padding-left: 16px;
+  }
+  .monthChartTools select {
+    width: 100%;
+  }
+  .monthReadout {
+    padding: 14px;
+    gap: 3px;
+  }
+  .monthReadout strong {
+    font-size: 23px;
+  }
+  .monthBars {
+    height: 170px;
+  }
+  .budgetLabel .usage {
+    font-size: 11px;
+  }
+}
+@media (max-width: 485px) {
+  .chartScope svg {
+    display: none;
+  }
+  .chartScope select {
+    padding-left: 7px;
+    min-height: 38px;
+    max-width: 136px;
+    font-size: 12px;
+  }
+  .spending h2 {
+    font-size: 16px;
+  }
+  .monthBars button {
+    font-size: 11px;
+  }
+  .barFill > span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .chartHead {
+    gap: 8px;
+  }
+  .chartScope {
+    width: 100%;
+  }
+  .chartScope select {
+    padding-left: 33px;
+    max-width: 100%;
+  }
+  .chartScope svg {
+    display: block;
+  }
+  .barFill > span {
+    font-size: 9px;
+  }
+  .rankRow,
+  .chartModes button {
+    font-size: 11.5px;
+  }
+}
+.ringCenter small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ringCenter small:first-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.barFill > span {
+  font-variant-numeric: normal;
+}
+.usage {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.budgetTotal > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .monthBars:has(.largeBar) .barFill > span {
+    display: none;
+  }
+  .monthBars:has(.largeBar) button[aria-pressed='true'] .barFill > span {
+    display: block;
+  }
+}

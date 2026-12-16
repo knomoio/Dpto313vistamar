@@ -48,11 +48,13 @@ export function connect(
     connectFirestoreEmulator(db, '127.0.0.1', 8180)
   }
   let stopAccess = () => {}
+  let stopHistory = () => {}
   let stopData = () => {}
   let closed = false
   async function logout() {
     if (closed) return
     closed = true
+    stopHistory()
     stopData()
     stopAccess()
     stopAuth()
@@ -66,12 +68,14 @@ export function connect(
   }
   const stopAuth = onAuthStateChanged(auth, (user) => {
     stopAccess()
+    stopHistory()
     stopData()
     if (!user) {
       show(null)
       return
     }
     function deny() {
+      stopHistory()
       stopData()
       show(null, 'Sin acceso al hogar. Verifica las dos cuentas autorizadas en Firebase.')
     }
@@ -189,6 +193,25 @@ export function connect(
             }
             stopData = stop
             return stop
+          },
+          watchPastPersonal(start, end, receive, fail) {
+            stopHistory()
+            stopHistory = onSnapshot(
+              query(
+                collection(db, 'movements'),
+                where('shared', '==', false),
+                where('archived', '==', false),
+                where('date', '>=', start + '-01'),
+                where('date', '<', end + '-01'),
+              ),
+              { includeMetadataChanges: true },
+              (snapshot) => {
+                if (closed || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
+                receive(snapshot.docs.map(row<'movements'>).filter((item) => item.kind === 'expense'))
+              },
+              fail,
+            )
+            return stopHistory
           },
           async save(table, id, version, fields) {
             const ref = doc(db, table, id)

@@ -7,6 +7,13 @@ export type Session = {
   uid: string
   demo: boolean
   watch: (month: string, receive: (data: Data) => void, fail: () => void) => () => void
+  // Current month and prior shared expenses already come from watch().
+  watchPastPersonal: (
+    start: string,
+    end: string,
+    receive: (rows: Data['movements']) => void,
+    fail: () => void,
+  ) => () => void
   save: Save
   logout: () => void
 }

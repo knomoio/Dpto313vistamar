@@ -35,6 +35,8 @@ import {
   type RecordOf,
   type Save,
 } from './finance'
+import { SpendingChart } from './SpendingChart'
+import { defaultFilter, percent } from './spending'
 import { ManageCategories } from './ManageCategories'
 import { categoryIcon } from './CategoryIcons'
 import { NewCategory } from './NewCategory'
@@ -92,6 +94,7 @@ function Panel({
 export function HomeApp({ session }: { session: Session }) {
   const { names, uids, uid, demo } = session
   const [page, setPage] = useState<Page>('Resumen')
+  const [chart, setChart] = useState(defaultFilter)
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [account, setAccount] = useState(false)
   const [edit, setEdit] = useState<Edit>()
@@ -250,7 +253,17 @@ export function HomeApp({ session }: { session: Session }) {
         <div className="budgetTotal">
           <span>Gasto total</span>
           <span>
-            <b>{money(totals.expense)}</b> de {money(totalBudget)}
+            <b>{money(totals.expense)}</b>{' '}
+            {totalBudget ? (
+              <>
+                de {money(totalBudget)}{' '}
+                <span className={'usage' + (totals.expense > totalBudget ? ' late' : '')}>
+                  {percent(totals.expense, totalBudget)}
+                </span>
+              </>
+            ) : (
+              '· Sin presupuesto'
+            )}
           </span>
         </div>
         {budgets
@@ -271,17 +284,28 @@ export function HomeApp({ session }: { session: Session }) {
                   </b>
                   <span>
                     <b className={remaining < 0 ? 'late' : ''}>{money(actual)}</b> /{' '}
-                    {limit ? money(limit) : 'Sin definir'}
+                    {limit ? (
+                      <>
+                        {money(limit)}{' '}
+                        <span className={'usage' + (remaining < 0 ? ' late' : '')}>
+                          {percent(actual, limit)}
+                        </span>
+                      </>
+                    ) : (
+                      'Sin límite'
+                    )}
                   </span>
                 </span>
-                <span className="track">
-                  <i
-                    className={remaining < 0 ? 'over' : icon(category)[1]}
-                    style={{
-                      width: (limit ? Math.min(100, (actual * 100) / limit) : actual ? 100 : 0) + '%',
-                    }}
-                  />
-                </span>
+                {limit > 0 && (
+                  <span className="track">
+                    <i
+                      className={remaining < 0 ? 'over' : icon(category)[1]}
+                      style={{
+                        width: Math.min(100, (actual * 100) / limit) + '%',
+                      }}
+                    />
+                  </span>
+                )}
                 {!summaryPage && limit > 0 && (
                   <small>
                     {remaining < 0 ? 'Exceso' : 'Disponible'} · {money(Math.abs(remaining))}
@@ -473,6 +497,15 @@ export function HomeApp({ session }: { session: Session }) {
     return (
       <>
         {cards}
+        <SpendingChart
+          session={session}
+          movements={data.movements}
+          month={month}
+          catalog={catalog}
+          filter={chart}
+          change={setChart}
+          showMonth={setMonth}
+        />
         <div className="columns">
           {budget}
           <div className="stack">

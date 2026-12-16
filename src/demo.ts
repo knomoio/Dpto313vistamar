@@ -56,6 +56,23 @@ export function demoSession(): Session {
   })
   const data: Data = {
     movements: [
+      ...[893000, 1036000, 945000, 1263000, 1040000].flatMap((total, i) => {
+        const period = shift(month, i - 5)
+        const shopping = [130000, 205000, 175000, 315000, 225000][i]
+        const transport = [43000, 81000, 50000, 98000, 65000][i]
+        return [
+          {
+            ...movement('Arriendo ' + period, total - shopping - transport - 70000, 'Arriendo', 0, '02'),
+            date: period + '-02',
+          },
+          { ...movement('Compras ' + period, shopping, 'Supermercado', 1, '04'), date: period + '-04' },
+          {
+            ...movement('Traslados ' + period, transport, 'Transporte', 0, '08', 'expense', false),
+            date: period + '-08',
+          },
+          { ...movement('Cuentas ' + period, 70000, 'Servicios', 1, '05'), date: period + '-05' },
+        ]
+      }),
       movement('Sueldo de Camila', 1450000, 'Ingresos', 0, '01', 'income', false),
       movement('Sueldo de Martín', 1200000, 'Ingresos', 1, '01', 'income', false),
       movement('Arriendo del mes', 650000, 'Arriendo', 0, '02'),
@@ -83,6 +100,7 @@ export function demoSession(): Session {
     settings: [],
   }
   let notify = () => {}
+  let notifyHistory = () => {}
   return {
     names: ['Camila', 'Martín'],
     uids: ['a', 'b'],
@@ -92,12 +110,26 @@ export function demoSession(): Session {
       notify = () =>
         receive({
           ...data,
-          movements: data.movements.filter((m) => m.date < shift(month, 1)),
+          movements: data.movements.filter(
+            (m) => m.date.startsWith(month) || (m.date < month && m.shared && !m.archived),
+          ),
           budgets: data.budgets.filter((b) => b.month === month),
         })
       notify()
       return () => {
         notify = () => {}
+      }
+    },
+    watchPastPersonal(start, end, receive) {
+      notifyHistory = () =>
+        receive(
+          data.movements.filter(
+            (m) => !m.archived && !m.shared && m.kind === 'expense' && m.date >= start && m.date < end,
+          ),
+        )
+      notifyHistory()
+      return () => {
+        notifyHistory = () => {}
       }
     },
     async save(table, id, version, fields) {
@@ -107,6 +139,7 @@ export function demoSession(): Session {
       const row = { ...fields, ...audit(id), version: version + 1 }
       rows.splice(pos === -1 ? rows.length : pos, 1, row)
       notify()
+      notifyHistory()
     },
     logout: () => location.reload(),
   }
