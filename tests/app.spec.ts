@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 
@@ -109,6 +110,24 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   await fits(one)
   await one.getByText('Guardar', { exact: true }).click()
   await expect(two.getByText('Disponible · $10.000')).toBeVisible()
+  await one.getByRole('button', { name: 'Reportes' }).click()
+  await fits(one)
+  for (const [format, ext, signature] of [
+    ['PDF', 'pdf', '%PDF-'],
+    ['Excel', 'xlsx', 'PK'],
+  ]) {
+    if (ext === 'xlsx') await one.getByLabel('Incluir saldos y cuotas actuales de las deudas').uncheck()
+    const [file] = await Promise.all([
+      one.waitForEvent('download'),
+      one.getByRole('button', { name: 'Descargar ' + format, exact: true }).click(),
+    ])
+    expect(file.suggestedFilename()).toMatch(/^reporte-\d{4}-\d{2}\.(pdf|xlsx)$/)
+    expect(file.suggestedFilename().endsWith('.' + ext)).toBe(true)
+    const bytes = await readFile(await file.path())
+    expect(bytes.subarray(0, signature.length).toString()).toBe(signature)
+    await fits(one)
+  }
+  await one.getByRole('button', { name: 'Cerrar reportes' }).click()
   const chart = one.getByRole('region', { name: 'Análisis de gastos' })
   await expect(chart.locator('.rankRow')).toContainText('100%')
   await expect(one.locator('.budgetRow .usage')).toHaveText('71,4%')

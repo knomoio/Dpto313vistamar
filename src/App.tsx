@@ -35,6 +35,7 @@ import {
   type RecordOf,
   type Save,
 } from './finance'
+import { Reports } from './reports/Reports'
 import { SpendingChart } from './SpendingChart'
 import { defaultFilter, percent } from './spending'
 import { ManageCategories } from './ManageCategories'
@@ -585,10 +586,13 @@ export function HomeApp({ session }: { session: Session }) {
         <div className="toolbar">
           <h1>{page}</h1>
           {page !== 'Deudas' && monthControl}
-          <button className="primary add" disabled={!data} onClick={newMove}>
-            <Plus size={20} />
-            Agregar movimiento
-          </button>
+          <div className="toolbarActions">
+            {summaryPage && data && <Reports key={month} month={month} data={data} names={names} />}
+            <button className="primary add" disabled={!data} onClick={newMove}>
+              <Plus size={20} />
+              Agregar movimiento
+            </button>
+          </div>
         </div>
         {failed ? (
           <section className="panel">

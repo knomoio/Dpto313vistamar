@@ -53,6 +53,14 @@ En **Resumen → ¿En qué gastamos?**, elige todos los gastos, solo compartidos
 - En **Presupuesto**, cada porcentaje indica cuánto del límite se usó. Los excesos superan el 100 % y se destacan en rojo. Si falta el límite, se indica **Sin límite**. El porcentaje global compara todos los gastos con la suma de los límites del mes, incluidos los gastos de categorías sin límite.
 - Se excluyen movimientos archivados, ingresos, pagos de deuda y reembolsos internos.
 
+## Descargar reportes mensuales
+
+En **Resumen**, selecciona el mes y toca **Reportes**. El PDF está organizado para imprimir en A4. Excel genera un archivo `.xlsx` con las hojas Resumen, Presupuesto y Movimientos. Puedes filtrar los detalles, ordenar por fecha y sumar montos en CLP. Los porcentajes de gasto total y de uso del presupuesto se muestran por separado.
+
+Ambos formatos incluyen los movimientos activos personales y compartidos de todo el mes, sin aplicar los filtros del gráfico. El saldo entre ustedes acumula los meses anteriores. Los reembolsos figuran en el detalle y ajustan solo el reparto. Puedes desmarcar **Incluir saldos y cuotas actuales de las deudas** para omitir esa sección. Los saldos corresponden a la fecha de descarga, incluso al consultar un mes anterior. Los pagos registrados en el mes siguen incluidos.
+
+La app genera los archivos en el dispositivo, sin enviarlos a otro servicio. La copia descargada queda fuera de la protección de Firebase y no se borra al cerrar sesión. Guárdala en un lugar seguro.
+
 ## Administrar categorías de gastos
 
 En **Presupuesto** o al registrar un **Gasto**, toca **Nueva categoría**, escribe el nombre, elige un ícono y pulsa **Crear categoría**. Queda disponible para ambos en todos los meses. Si la creas al registrar un gasto queda seleccionada automáticamente. Guarda también el movimiento. Puedes fijar un límite independiente por mes al tocar la categoría en **Presupuesto**.

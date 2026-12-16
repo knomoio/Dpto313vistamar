@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ChevronDown,
   CreditCard,
+  Download,
   LockKeyhole,
   Pencil,
   PlusCircle,
@@ -63,6 +64,27 @@ const topics = [
         <p>
           El porcentaje en <b>Presupuesto</b> indica cuánto del límite se ha usado. Si gastaron $60.000
           de $80.000, verán 75%. Si superan el límite, verán el porcentaje real en rojo.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: Download,
+    title: 'Descargar PDF y Excel',
+    body: (
+      <>
+        <p>
+          En <b>Resumen</b>, elige el mes y toca <b>Reportes</b>. Elige <b>Descargar PDF</b> para
+          imprimir o <b>Descargar Excel</b> para filtrar y sumar en una planilla.
+        </p>
+        <p>
+          Se incluyen todos los movimientos activos del mes, incluso los personales, sin los filtros del
+          gráfico. El reparto incluye pendientes de meses anteriores. Desmarca la casilla de deudas si no
+          quieres incluir los saldos y cuotas actuales.
+        </p>
+        <p>
+          Busca el archivo en las descargas del dispositivo. La copia contiene datos privados y seguirá
+          ahí después de cerrar sesión.
         </p>
       </>
     ),
