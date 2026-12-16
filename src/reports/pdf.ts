@@ -176,11 +176,34 @@ export function pdfReport(r: Report) {
   if (r.movements.length) {
     doc.addPage()
     y = 88
+    table(
+      'Pagos por persona',
+      'Gastos y pagos de deuda del mes · Sin reembolsos',
+      ['Persona', 'Pagó en compartidos', 'Su parte compartida', 'Pagó en personales', 'Total pagado'],
+      r.payments.map((p) => [
+        p.name,
+        money(p.sharedPaid),
+        money(p.sharedPart),
+        money(p.personalPaid),
+        money(p.totalPaid),
+      ]),
+      [20, 21, 21, 20, 18],
+      [1, 2, 3, 4],
+      {
+        didParseCell: ({ column, cell, section }) => {
+          if (column.index > 0) cell.styles.halign = 'right'
+          if (section === 'body' && column.index === 4) {
+            cell.styles.fontStyle = 'bold'
+            cell.styles.textColor = violet
+          }
+        },
+      },
+    )
   }
   table(
     'Movimientos del mes',
     r.movements.length === 1 ? '1 registro activo' : r.movements.length + ' registros activos',
-    ['Fecha', 'Tipo y categoría', 'Descripción', 'Persona', 'Reparto', 'Monto'],
+    ['Fecha', 'Tipo y categoría', 'Descripción', 'Persona', 'Reparto en pesos', 'Monto'],
     r.movements.map((m) => [
       dateCL(m.date),
       m.kind + (m.credit ? '\n' + m.credit : m.kind === 'Gasto' ? '\n' + m.category : ''),
@@ -188,12 +211,15 @@ export function pdfReport(r: Report) {
       [m.paidBy ? 'Pagó ' + m.paidBy : '', m.receivedBy ? 'Recibió ' + m.receivedBy : '']
         .filter(Boolean)
         .join('\n'),
-      m.share === null
+      m.share === null || !m.parts
         ? m.scope
-        : r.names[0] + ' ' + m.share + '%\n' + r.names[1] + ' ' + (100 - m.share) + '%',
+        : [
+            `${r.names[0]} ${m.share}% · ${money(m.parts[0])}`,
+            `${r.names[1]} ${100 - m.share}% · ${money(m.parts[1])}`,
+          ].join('\n'),
       money(m.amount),
     ]),
-    [12, 17, 23, 16, 15, 17],
+    [12, 16, 19, 14, 24, 15],
     [5],
   )
   const pages = doc.getNumberOfPages()

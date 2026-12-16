@@ -70,14 +70,41 @@ test('Reporte mensual separa el flujo del reparto acumulado, sin archivados ni m
   const without = monthlyReport(data, month, names, false)
   assert.equal(without.debts, null)
   assert.equal(without.payment, 100)
-  assert.equal(reportSheets(without).length, 3)
+  assert.equal(reportSheets(without).length, 4)
+})
+
+test('Pagos mensuales distinguen al pagador del reparto y conservan los pesos impares', () => {
+  const r = monthlyReport(
+    {
+      ...empty,
+      movements: [
+        { ...expense, amount: 12500, person: 1, share: 56 },
+        { ...expense, amount: 101, share: 50, kind: 'payment', category: 'Deudas' },
+        { ...expense, amount: 99, kind: 'income', category: 'Ingresos', share: 50 },
+        { ...expense, amount: 900, shared: false, person: 1 },
+      ],
+    },
+    month,
+    names,
+    false,
+  )
+  assert.deepEqual(
+    r.movements.map((m) => m.parts),
+    [[7000, 5500], [51, 50], [50, 49], null],
+  )
+  assert.deepEqual(r.payments, [
+    { name: 'Sol', sharedPaid: 101, sharedPart: 7051, personalPaid: 0, totalPaid: 101 },
+    { name: 'Luz', sharedPaid: 12500, sharedPart: 5550, personalPaid: 900, totalPaid: 13400 },
+  ])
+  assert.equal(r.payments[0].totalPaid + r.payments[1].totalPaid, r.expense + r.payment)
+  assert.equal(r.payments[0].sharedPart + r.payments[1].sharedPart, 12601)
 })
 
 test('Excel mantiene fechas, moneda y porcentajes numéricos, y las descripciones como texto', () => {
   const sheets = reportSheets(report)
   assert.deepEqual(
     sheets.map((s) => s.sheet),
-    ['Resumen', 'Presupuesto', 'Movimientos', 'Deudas actuales'],
+    ['Resumen', 'Presupuesto', 'Movimientos', 'Pagos por persona', 'Deudas actuales'],
   )
   const rows = sheets[2].data
   const row = rows[1]
@@ -86,7 +113,20 @@ test('Excel mantiene fechas, moneda y porcentajes numéricos, y las descripcione
   assert.equal(row[3]?.type, String)
   assert.equal(row[4]?.value, 1000)
   assert.equal(row[8]?.value, 0.3)
-  assert.equal(row[9]?.value, 0.7)
+  assert.equal(row[9]?.value, 300)
+  assert.equal(row[9]?.type, Number)
+  assert.equal(row[10]?.value, 0.7)
+  assert.equal(row[11]?.value, 700)
+  assert.equal(rows[2][9]?.value, '')
+  assert.equal(rows[4][11]?.value, '')
+  assert.deepEqual(
+    sheets[3].data[1].map((c) => c.value),
+    ['Sol', 1000, 300, 100, 1100],
+  )
+  assert.deepEqual(
+    sheets[3].data[2].map((c) => c.value),
+    ['Luz', 0, 700, 0, 0],
+  )
   assert.equal(sheets[1].data[1][5]?.value, -250)
 })
 

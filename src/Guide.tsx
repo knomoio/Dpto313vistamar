@@ -78,6 +78,11 @@ const topics = [
           imprimir o <b>Descargar Excel</b> para filtrar y sumar en una planilla.
         </p>
         <p>
+          En <b>Pagos por persona</b> verás cuánto pagó cada uno en gastos y pagos de deuda del mes. El
+          detalle muestra quién pagó y, para cada movimiento compartido, el porcentaje y el monto en
+          pesos que le corresponde a cada uno.
+        </p>
+        <p>
           Se incluyen todos los movimientos activos del mes, incluso los personales, sin los filtros del
           gráfico. El reparto incluye pendientes de meses anteriores. Desmarca la casilla de deudas si no
           quieres incluir los saldos y cuotas actuales.

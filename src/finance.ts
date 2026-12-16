@@ -121,6 +121,11 @@ export const shortDate = (date: string) =>
     timeZone: zone,
   })
 export const budgetId = (month: string, category: Category) => month + '_' + category
+// Round once in CLP. The second share gets the exact remainder, including odd pesos.
+export function splitAmounts(amount: number, share: number): [number, number] {
+  const first = Math.round((amount * share) / 100)
+  return [first, amount - first]
+}
 export function summary(records: Movement[], month: string) {
   let income = 0,
     expense = 0,
@@ -130,9 +135,8 @@ export function summary(records: Movement[], month: string) {
   for (const m of records) {
     if (m.archived || m.date.slice(0, 7) > month) continue
     if (m.shared) {
-      // The second participant gets the exact remainder, including odd pesos.
-      const first = Math.round((m.amount * m.share) / 100)
-      const advance = m.person === 0 ? m.amount - first : -first
+      const [first, second] = splitAmounts(m.amount, m.share)
+      const advance = m.person === 0 ? second : -first
       owedToFirst +=
         m.kind === 'refund'
           ? m.person === 0

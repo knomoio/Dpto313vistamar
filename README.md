@@ -55,7 +55,9 @@ En **Resumen → ¿En qué gastamos?**, elige todos los gastos, solo compartidos
 
 ## Descargar reportes mensuales
 
-En **Resumen**, selecciona el mes y toca **Reportes**. El PDF está organizado para imprimir en A4. Excel genera un archivo `.xlsx` con las hojas Resumen, Presupuesto y Movimientos. Puedes filtrar los detalles, ordenar por fecha y sumar montos en CLP. Los porcentajes de gasto total y de uso del presupuesto se muestran por separado.
+En **Resumen**, selecciona el mes y toca **Reportes**. El PDF está organizado para imprimir en A4. Excel genera un archivo `.xlsx` con las hojas Resumen, Presupuesto, Movimientos y Pagos por persona. Puedes filtrar los detalles, ordenar por fecha y sumar montos en CLP. Los porcentajes de gasto total y de uso del presupuesto se muestran por separado.
+
+En **Movimientos**, cada porcentaje de reparto va acompañado de su monto en pesos. **Pagos por persona** suma los gastos y pagos de deuda que pagó cada uno en el mes. Distingue los pagos personales de los compartidos y muestra cuánto le corresponde a cada uno de los compartidos. Los ingresos y reembolsos quedan fuera de estos totales.
 
 Ambos formatos incluyen los movimientos activos personales y compartidos de todo el mes, sin aplicar los filtros del gráfico. El saldo entre ustedes acumula los meses anteriores. Los reembolsos figuran en el detalle y ajustan solo el reparto. Puedes desmarcar **Incluir saldos y cuotas actuales de las deudas** para omitir esa sección. Los saldos corresponden a la fecha de descarga, incluso al consultar un mes anterior. Los pagos registrados en el mes siguen incluidos.
 

@@ -83,6 +83,13 @@ export function reportSheets(r: Report) {
         { ...amount(r.balance), fontWeight: 'bold' },
         'Ingresos menos gastos y pagos de deuda.',
       ),
+      ...r.payments.map((p) =>
+        line(
+          'Pagó ' + p.name,
+          amount(p.totalPaid),
+          'Gastos y pagos de deuda del mes, sin reembolsos. Ver Pagos por persona.',
+        ),
+      ),
       line('Presupuesto', r.limit ? amount(r.limit) : text('Sin límite'), 'Suma de límites del mes.'),
       line('Presupuesto usado', ratio(r.expense, r.limit), 'Incluye gastos de categorías sin límite.'),
       line(
@@ -126,11 +133,13 @@ export function reportSheets(r: Report) {
       'Pagó',
       'Recibió',
       'Reparto',
-      'Parte de ' + r.names[0],
-      'Parte de ' + r.names[1],
+      'Parte de ' + r.names[0] + ' (%)',
+      'Parte de ' + r.names[0] + ' (CLP)',
+      'Parte de ' + r.names[1] + ' (%)',
+      'Parte de ' + r.names[1] + ' (CLP)',
       'Crédito vinculado',
     ],
-    [17, 22, 27, 43, 22, 20, 20, 18, 25, 25, 33],
+    [17, 22, 27, 43, 22, 20, 20, 18, 26, 28, 26, 28, 33],
     r.movements.map((m) => [
       date(m.date),
       text(m.kind),
@@ -141,11 +150,25 @@ export function reportSheets(r: Report) {
       text(m.receivedBy),
       text(m.scope),
       m.share === null ? text('') : ratio(m.share, 100),
+      m.parts ? amount(m.parts[0]) : text(''),
       m.share === null ? text('') : ratio(100 - m.share, 100),
+      m.parts ? amount(m.parts[1]) : text(''),
       text(m.credit),
     ]),
   )
-  const sheets = [summary, budgets, movements]
+  const payments = table(
+    'Pagos por persona',
+    ['Persona', 'Pagó en compartidos', 'Su parte compartida', 'Pagó en personales', 'Total pagado'],
+    [28, 29, 29, 29, 24],
+    r.payments.map((p) => [
+      text(p.name),
+      amount(p.sharedPaid),
+      amount(p.sharedPart),
+      amount(p.personalPaid),
+      { ...amount(p.totalPaid), fontWeight: 'bold' as const },
+    ]),
+  )
+  const sheets = [summary, budgets, movements, payments]
   if (r.debts)
     sheets.push(
       table(
