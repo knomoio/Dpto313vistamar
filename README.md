@@ -4,6 +4,17 @@ El panel **Resumen** reúne las cuentas del mes. Abre **Guía** en la esquina su
 
 Aplicación móvil y de escritorio en React, TypeScript y Vite para un hogar de dos personas. Usa Google en Firebase Authentication, el SDK web de Cloud Firestore y GitHub Pages. No conecta bancos ni importa planillas.
 
+## Instalar Dpto 313 en el celular
+
+Abre [Dpto 313 Vistamar](https://knomoio.github.io/Dpto313vistamar/) directamente en el navegador. Pulsa **Instalar aplicación** debajo del acceso con Google o en el menú de tu inicial.
+
+- **Android**. En Chrome confirma el aviso de instalación. Si no aparece, abre el menú de tres puntos y elige **Instalar aplicación** o **Agregar a la pantalla principal → Instalar**.
+- **iPhone**. En Safari toca **Compartir → Agregar a pantalla de inicio**. Si aparece **Abrir como app web**, actívalo. Confirma con **Agregar**.
+
+Al abrir la huellita **Dpto 313** verás la pantalla de inicio sin las barras del navegador. El botón de instalación se oculta en modo independiente. La aplicación necesita internet y la misma cuenta de Google autorizada. Permite la ventana emergente de Google. Si iOS la bloquea, puedes entrar desde Safari. Al reiniciar la app deberás identificarte de nuevo.
+
+El manifiesto y el service worker están acotados a la carpeta de Pages. El worker solo interviene en la navegación al inicio y ofrece una página de reintento sin conexión. No guarda datos financieros ni intercepta las peticiones de Google o Firebase. La app comprueba si hay nuevas versiones cuando vuelve a primer plano y cada 30 minutos mientras está visible. Guarda tus cambios antes de elegir **Actualizar**. Las copias de PDF y Excel que descargues siguen en el dispositivo.
+
 ## Abrir la demo
 
 Usa Node.js 24 y npm. Para empezar desde una copia nueva, clona el repositorio y arranca Vite sin crear un archivo `.env.local`.
@@ -93,7 +104,10 @@ npm run test:rules
 npx playwright install chromium
 npm run test:e2e
 npm run build
+npm run test:pwa
 ```
+
+Para probar la instalación usa un build de demostración sin variables de Firebase. Usa el mismo valor de `GITHUB_REPOSITORY` o `VITE_REPO` al compilar y al ejecutar `npm run test:pwa`. La prueba verifica el manifiesto, los íconos, las instrucciones para iOS, el botón de Android y el modo sin conexión en Chromium. En GitHub Actions también se prueba la interfaz para iPhone con WebKit. Confirma la instalación final en tu teléfono.
 
 Con un Chromium ya instalado en Linux puedes omitir la descarga y ejecutar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Las pruebas de reglas simulan sesiones del SDK y comprueban consultas, escrituras, autorización, denegación por defecto, tipos, fechas, versiones y edición simultánea. Playwright usa el proveedor Google del emulador y dos contextos independientes de Chromium. El acceso administrativo simulado de las pruebas solo se utiliza en loopback para crear el hogar ficticio.
 

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { chromium } from '@playwright/test'
+import { chromium, webkit } from '@playwright/test'
 import { preview } from 'vite'
 
 // Production demo build under the actual Pages base path.
 const server = await preview({ preview: { host: '127.0.0.1', port: 5195, strictPort: true } })
 const url = server.resolvedUrls.local[0]
-let browser
+let browser, safari
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } })
@@ -56,8 +56,24 @@ try {
   await page.context().setOffline(false)
   await page.getByText('Volver a intentar').click()
   await button('Cuenta del hogar').waitFor()
-  // Simulate iOS instructions and standalone detection in Chromium.
-  const phone = await browser.newPage({
+  // A new version should never reload a form or automatically end a session.
+  await page.route(url, route => route.fulfill({
+    contentType: 'text/html',
+    body: '<script type="module" src="' + new URL(url).pathname + 'assets/index-updated.js"></script>',
+  }))
+  await page.evaluate(() => {
+    const timestamp = Date.now() + 120000
+    Date.now = () => timestamp
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await button('Más tarde').click()
+  await button('Cuenta del hogar').waitFor()
+
+  // The native iOS share sheet requires a physical iPhone.
+  if (process.env.TEST_WEBKIT) safari = await webkit.launch()
+  const phone = await (safari ?? browser).newPage({
+    isMobile: true,
+    hasTouch: true,
     viewport: {width:320,height:640},
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
   })
@@ -78,6 +94,7 @@ try {
   assert.equal(await phone.getByText('Instalar aplicación',{exact:true}).count(),0)
   console.log('Manifest, icons, install UI, standalone mode and offline fallback OK')
 } finally {
+  await safari?.close()
   await browser?.close()
   server.httpServer.close()
 }
