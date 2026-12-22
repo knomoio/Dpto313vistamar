@@ -11,6 +11,7 @@ import {
   LockKeyhole,
   Pencil,
   PlusCircle,
+  Smartphone,
   Wallet,
   X,
 } from 'lucide-react'
@@ -28,6 +29,24 @@ const topics = [
         <p>
           En <b>Compartido</b>, revisa los porcentajes antes de guardar. Si eliges <b>Personal</b>, ambos
           verán el movimiento y se incluirá en el saldo del mes, pero quedará fuera del reparto.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: Smartphone,
+    title: 'Instalar en el celular',
+    body: (
+      <>
+        <p>
+          En la pantalla de acceso o al tocar tu inicial, elige <b>Instalar aplicación</b>.
+          En Android usa Chrome y confirma la instalación. En iPhone abre el enlace en Safari,
+          toca <b>Compartir</b>, luego <b>Agregar a pantalla de inicio</b> y confirma con <b>Agregar</b>.
+          Si aparece <b>Abrir como app web</b>, déjalo activado.
+        </p>
+        <p>
+          Abre la huellita de <b>Dpto 313</b> y entra con Google. Necesitas internet y una cuenta
+          autorizada. Al reiniciar la aplicación tendrás que volver a ingresar.
         </p>
       </>
     ),

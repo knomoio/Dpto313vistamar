@@ -4,6 +4,7 @@ import '@fontsource-variable/manrope/index.css'
 import './style.css'
 import { HomeApp, Brand } from './App'
 import { demoSession } from './demo'
+import { InstallButton, UpdateNotice } from './Install'
 import { GuideButton } from './Guide'
 import type { Session } from './session'
 
@@ -62,9 +63,15 @@ function Root() {
         >
           {connecting ? 'Conectando…' : 'Continuar con Google'}
         </button>
+        <InstallButton />
         {auth && message && <button onClick={auth.logout}>Cerrar sesión</button>}
       </section>
     </main>
   )
 }
-createRoot(document.getElementById('root')!).render(<Root />)
+createRoot(document.getElementById('root')!).render(
+  <>
+    <Root />
+    <UpdateNotice />
+  </>,
+)

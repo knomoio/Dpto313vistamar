@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --import tsx --test tests/finance.test.ts tests/reports.test.ts",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-hogar",
+    "test:pwa": "node tests/pwa.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-hogar \"node --import tsx tests/firestore.test.ts\"",
     "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-hogar \"playwright test\"",
     "setup:pages": "node scripts/configure-pages.mjs"

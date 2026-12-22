@@ -1,0 +1,72 @@
+.gate .panel .installButton {
+  min-height: 46px;
+  color: var(--purple);
+  background: #f4f1ff;
+  border: 1px solid #e5ddff;
+  border-radius: 12px;
+}
+.installButton:hover {
+  color: var(--purple);
+}
+.installDialog {
+  width: min(390px, 93vw);
+  padding: 23px;
+}
+.installDialog h2 {
+  margin: 18px 0 12px;
+  font-size: 22px;
+}
+.installDialog ol {
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.installDialog li {
+  padding-left: 4px;
+  margin: 12px 0;
+}
+.installDialog li::marker {
+  color: var(--purple);
+  font-weight: 800;
+}
+.installDialog li svg {
+  vertical-align: text-bottom;
+  color: var(--purple);
+}
+.installDialog .primary {
+  width: 100%;
+  margin-top: 6px;
+}
+.appUpdate {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 5;
+  width: min(420px, 92vw);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  box-shadow: 0 4px 24px #21214225;
+  border-radius: 16px;
+  padding: 16px;
+}
+.appUpdate .flex1 {
+  flex-basis: 180px;
+}
+@media (max-width: 900px) {
+  .appUpdate { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+@media (display-mode: standalone) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  header { padding-top: env(safe-area-inset-top); }
+  .gate > .help { top: calc(16px + env(safe-area-inset-top)); }
+  .toolbar { top: env(safe-area-inset-top); }
+  nav {
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(6px, env(safe-area-inset-right));
+  }
+}

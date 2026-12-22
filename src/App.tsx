@@ -41,6 +41,7 @@ import { defaultFilter, percent } from './spending'
 import { ManageCategories } from './ManageCategories'
 import { categoryIcon } from './CategoryIcons'
 import { NewCategory } from './NewCategory'
+import { InstallButton } from './Install'
 import { GuideButton } from './Guide'
 import type { Session } from './session'
 import { Editor, type Edit } from './Editor'
@@ -572,6 +573,7 @@ export function HomeApp({ session }: { session: Session }) {
                     <Settings2 size={16} />
                     Reparto estándar
                   </button>
+                  <InstallButton />
                   <button onClick={session.logout}>
                     <LogOut size={16} />
                     {demo ? 'Reiniciar demo' : 'Cerrar sesión'}

@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm run test:pwa --if-present
+      - run: npm run test:pwa
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
       - uses: actions/setup-java@v4

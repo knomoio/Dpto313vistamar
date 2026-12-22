@@ -32,6 +32,7 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   await one.goto('/')
   await expect(one).toHaveTitle('Dpto 313 Vistamar')
   await expect(one.locator('.brand')).toHaveText('Dpto 313 Vistamar')
+  await expect(one.getByRole('button', { name: 'Instalar aplicación' })).toBeVisible()
   const guide = one.getByRole('button', { name: 'Guía de uso' })
   await guide.click()
   await expect(one.getByRole('dialog', { name: 'Guía de uso' })).toBeVisible()
