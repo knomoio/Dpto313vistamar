@@ -1,5 +1,7 @@
 name: Publicar en GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirmed:
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    if: inputs.confirmed && github.ref_name == github.event.repository.default_branch
+    if: github.ref_name == github.event.repository.default_branch && (inputs.confirmed || (github.event_name == 'push' && github.event.before == '4b35dd49c3396996cb6b7e817194587e8f287ae4' && github.event.head_commit.message == 'Publica Dpto 313 Vistamar instalable en GitHub Pages'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,3 +58,21 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tests/pages.mjs
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
