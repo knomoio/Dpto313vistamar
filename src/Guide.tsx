@@ -39,14 +39,14 @@ const topics = [
     body: (
       <>
         <p>
-          En la pantalla de acceso o al tocar tu inicial, elige <b>Instalar aplicación</b>.
-          En Android usa Chrome y confirma la instalación. En iPhone abre el enlace en Safari,
-          toca <b>Compartir</b>, luego <b>Agregar a pantalla de inicio</b> y confirma con <b>Agregar</b>.
-          Si aparece <b>Abrir como app web</b>, déjalo activado.
+          En la pantalla de acceso o al tocar tu inicial, elige <b>Instalar aplicación</b>. En Android
+          usa Chrome y confirma la instalación. En iPhone abre el enlace en Safari, toca <b>Compartir</b>
+          , luego <b>Agregar a pantalla de inicio</b> y confirma con <b>Agregar</b>. Si aparece{' '}
+          <b>Abrir como app web</b>, déjalo activado.
         </p>
         <p>
           Abre la huellita de <b>Dpto 313</b> y entra con Google. Necesitas internet y una cuenta
-          autorizada. Al reiniciar la aplicación tendrás que volver a ingresar.
+          autorizada. Deja marcada la opción <b>Mantener mi sesión iniciada</b> en tu celular personal.
         </p>
       </>
     ),
@@ -204,7 +204,10 @@ const topics = [
           antes de corregirla.
         </p>
         <p>
-          Para salir, toca tu inicial y elige <b>Cerrar sesión</b>.
+          Si usas un dispositivo compartido, desmarca <b>Mantener mi sesión iniciada</b> antes de entrar.
+          Para salir y borrar la sesión de este navegador, toca tu inicial y elige
+          <b> Cerrar sesión</b>. La app instalada y el navegador pueden pedirte el primer ingreso por
+          separado.
         </p>
       </>
     ),

@@ -26,7 +26,10 @@ const keys = Object.values(config).filter(Boolean).length
 function Root() {
   const [session, setSession] = useState<Session | null>(() => (keys === 0 ? demoSession() : null))
   const [message, setMessage] = useState('')
+  const [checking, setChecking] = useState(keys === 4)
   const [connecting, setConnecting] = useState(false)
+  const [remember, setRemember] = useState(true)
+  const [changing, setChanging] = useState(false)
   const [auth, setAuth] = useState<ReturnType<typeof import('./cloud').connect>>()
   useEffect(() => {
     if (keys === 4) {
@@ -34,37 +37,74 @@ function Root() {
         .then(({ connect }) => {
           setAuth(
             connect(config, emulator, (next, error) => {
+              setChecking(next === undefined)
               setConnecting(false)
               setMessage(error ?? '')
-              setSession(next)
+              setSession(next ?? null)
             }),
           )
         })
-        .catch(() => setMessage('No se pudo conectar a Firebase. Revisa la configuración.'))
+        .catch(() => {
+          setChecking(false)
+          setMessage('No se pudo conectar a Firebase. Revisa la configuración.')
+        })
     } else if (keys) setMessage('Faltan datos de configuración pública de Firebase.')
   }, [])
+  async function changeRemember(enabled: boolean) {
+    if (!auth) return
+    setRemember(enabled)
+    setChanging(true)
+    try {
+      // Finish switching storage before the click that opens the Google popup on mobile.
+      await auth.remember(enabled)
+    } catch {
+      setRemember(!enabled)
+      setMessage('No se pudo cambiar la opción de sesión. Revisa el almacenamiento del navegador.')
+    } finally {
+      setChanging(false)
+    }
+  }
   if (session) return <HomeApp key={session.uid} session={session} />
   return (
     <main className="gate">
       <GuideButton />
       <section className="panel">
         <Brand />
-        <h1>Accede a tu hogar</h1>
-        <p>Solo las dos cuentas autorizadas pueden consultar y editar las finanzas.</p>
-        {emulator && <p>Emulador local · usa cuentas ficticias</p>}
-        {message && <p role="alert">{message}</p>}
-        <button
-          className="primary"
-          disabled={!auth || connecting}
-          onClick={() => {
-            setConnecting(true)
-            auth?.login()
-          }}
-        >
-          {connecting ? 'Conectando…' : 'Continuar con Google'}
-        </button>
+        {checking ? (
+          <>
+            <h1 role="status">Verificando tu sesión…</h1>
+            <p>Necesitas internet para confirmar tu acceso al hogar.</p>
+          </>
+        ) : (
+          <>
+            <h1>Accede a tu hogar</h1>
+            <p>Solo las dos cuentas autorizadas pueden consultar y editar las finanzas.</p>
+            {emulator && <p>Emulador local · usa cuentas ficticias</p>}
+            {message && <p role="alert">{message}</p>}
+            <label className="remember">
+              <input
+                type="checkbox"
+                checked={remember}
+                disabled={!auth || connecting || changing}
+                onChange={(e) => changeRemember(e.target.checked)}
+              />
+              Mantener mi sesión iniciada
+            </label>
+            <small>Desmarca esta opción si compartes el dispositivo.</small>
+            <button
+              className="primary"
+              disabled={!auth || connecting || changing}
+              onClick={() => {
+                setConnecting(true)
+                auth?.login()
+              }}
+            >
+              {connecting ? 'Conectando…' : 'Continuar con Google'}
+            </button>
+          </>
+        )}
         <InstallButton />
-        {auth && message && <button onClick={auth.logout}>Cerrar sesión</button>}
+        {auth && (checking || message) && <button onClick={auth.logout}>Cerrar sesión</button>}
       </section>
     </main>
   )

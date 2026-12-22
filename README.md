@@ -11,7 +11,9 @@ Abre [Dpto 313 Vistamar](https://knomoio.github.io/Dpto313vistamar/) directament
 - **Android**. En Chrome confirma el aviso de instalación. Si no aparece, abre el menú de tres puntos y elige **Instalar aplicación** o **Agregar a la pantalla principal → Instalar**.
 - **iPhone**. En Safari toca **Compartir → Agregar a pantalla de inicio**. Si aparece **Abrir como app web**, actívalo. Confirma con **Agregar**.
 
-Al abrir la huellita **Dpto 313** verás la pantalla de inicio sin las barras del navegador. El botón de instalación se oculta en modo independiente. La aplicación necesita internet y la misma cuenta de Google autorizada. Permite la ventana emergente de Google. Si iOS la bloquea, puedes entrar desde Safari. Al reiniciar la app deberás identificarte de nuevo.
+Al abrir la huellita **Dpto 313** verás la pantalla de inicio sin las barras del navegador. El botón de instalación se oculta en modo independiente. La aplicación necesita internet y la misma cuenta de Google autorizada. Permite la ventana emergente de Google. Si iOS la bloquea, puedes entrar desde Safari. En tu celular personal deja marcada **Mantener mi sesión iniciada** al entrar con Google. La próxima vez que abras la app en ese mismo perfil se verificará tu acceso automáticamente. En iPhone la app instalada y Safari pueden necesitar un primer ingreso por separado.
+
+Si compartes el dispositivo, desmarca la opción antes de iniciar sesión. Para quitar una sesión guardada toca tu inicial y elige **Cerrar sesión**. No basta con cerrar la ventana. Si borras los datos del sitio, usas navegación privada, el navegador restringe el almacenamiento o Firebase invalida la sesión, tendrás que entrar otra vez.
 
 El manifiesto y el service worker están acotados a la carpeta de Pages. El worker solo interviene en la navegación al inicio y ofrece una página de reintento sin conexión. No guarda datos financieros ni intercepta las peticiones de Google o Firebase. La app comprueba si hay nuevas versiones cuando vuelve a primer plano y cada 30 minutos mientras está visible. Guarda tus cambios antes de elegir **Actualizar**. Las copias de PDF y Excel que descargues siguen en el dispositivo.
 
@@ -38,7 +40,7 @@ Necesitas también Java 21 o 25. La CLI de Firebase ya es una dependencia local.
 4. En la pestaña **Authentication** de la consola local copia los dos UID. En **Firestore** crea el documento indicado a continuación. Cierra sesión y vuelve a entrar seleccionando las cuentas ya creadas.
 5. Crea y edita un gasto. Comprueba que aparece en la otra ventana sin recargar. Abre el mismo registro en ambas, guarda en una y luego intenta guardar en la otra. Debe avisar del conflicto. Una tercera cuenta emulada debe quedar fuera.
 
-El emulador arranca sin datos. Al detenerlo se pierde la sesión de prueba. No uses datos reales.
+El emulador arranca sin datos. Al detenerlo se pierden las cuentas de prueba. Cierra la sesión antes de reiniciar los emuladores. No uses datos reales.
 
 ### Documento de acceso administrado fuera de la app
 
@@ -109,7 +111,7 @@ npm run test:pwa
 
 Para probar la instalación usa un build de demostración sin variables de Firebase. Usa el mismo valor de `GITHUB_REPOSITORY` o `VITE_REPO` al compilar y al ejecutar `npm run test:pwa`. La prueba verifica el manifiesto, los íconos, las instrucciones para iOS, el botón de Android y el modo sin conexión en Chromium. En GitHub Actions también se prueba la interfaz para iPhone con WebKit. Confirma la instalación final en tu teléfono.
 
-Con un Chromium ya instalado en Linux puedes omitir la descarga y ejecutar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Las pruebas de reglas simulan sesiones del SDK y comprueban consultas, escrituras, autorización, denegación por defecto, tipos, fechas, versiones y edición simultánea. Playwright usa el proveedor Google del emulador y dos contextos independientes de Chromium. El acceso administrativo simulado de las pruebas solo se utiliza en loopback para crear el hogar ficticio.
+Con un Chromium ya instalado en Linux puedes omitir la descarga y ejecutar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Las pruebas de reglas simulan sesiones del SDK y comprueban consultas, escrituras, autorización, denegación por defecto, tipos, fechas, versiones y edición simultánea. Playwright usa el proveedor Google del emulador y dos contextos independientes de Chromium. Verifica que la sesión se restaure al recargar o abrir una pestaña, que se cierre también en la otra pestaña, que se pueda desactivar y que un acceso revocado no se restaure. El acceso administrativo simulado de las pruebas solo se utiliza en loopback para crear el hogar ficticio.
 
 ## Preparar Firebase y publicar, solo cuando decidan hacerlo
 
@@ -157,7 +159,8 @@ Estas cuatro propiedades se distribuyen públicamente en el JavaScript. Las regl
 
 ## Datos, privacidad y límites
 
-- La aplicación usa memoria para Firebase Authentication y Firestore. No habilita caché persistente, almacenamiento local de movimientos ni trabajo sin conexión. Al recargar hay que volver a entrar. Al salir se cancelan las suscripciones, se desmonta el panel, se cierra Firebase y se recarga la página.
+- Firebase Authentication recuerda la sesión por defecto en IndexedDB del perfil del navegador. Si desmarcas la opción al entrar o el almacenamiento está bloqueado, la sesión queda en memoria. Quien tenga acceso al dispositivo desbloqueado puede abrir la sesión guardada. Usa bloqueo de pantalla y evita alojar aplicaciones de terceros en el mismo origen de GitHub Pages.
+- Firestore usa solo memoria. En cada inicio se exige una respuesta del servidor para `config/access` antes de mostrar el hogar. Si se deniega el acceso se borra la sesión. Al cerrar sesión se cancelan los listeners, se desmonta el panel y se elimina la sesión de Firebase del perfil. El cierre no afecta a la cuenta de Google en otros servicios.
 - Se escuchan `config/access`, `settings/share`, las categorías del hogar, los movimientos y presupuestos del mes, las deudas del hogar y solo los movimientos compartidos activos anteriores necesarios para calcular el saldo acumulado. Esta última consulta crece con el historial. La vista por mes reutiliza esos datos y, si el filtro incluye gastos personales, escucha también los movimientos personales activos de los cinco meses previos. Usa el índice existente de `shared`, `archived` y `date`, filtra los gastos y cancela esa escucha al salir de la vista. Revisa las lecturas y cuotas de Firestore al aumentar el uso.
 - `movements`, `debts`, `budgets` y `settings/share` guardan `version`, `editedBy` y `editedAt`. Una transacción comprueba la versión original y las reglas exigen el siguiente número, el UID autenticado y la hora del servidor. Si alguien editó primero, cierra y vuelve a abrir el formulario para revisar los cambios. Se conserva la última edición, sin historial completo.
 - Las categorías propias y los cambios a las iniciales viven en `categories/{nombre original en minúsculas}` con `name` fijo y los campos de auditoría. Los campos opcionales `label`, `icon` y `deleted` son compatibles con los documentos anteriores. El cambio de nombre reserva el nuevo nombre visible en `categoryLabels/{nombre visible en minúsculas}` y libera la reserva anterior en la misma transacción. Los gastos y presupuestos conservan las referencias originales. Las reglas verifican la referencia exacta al guardar un gasto o un presupuesto. Se mantienen las categorías iniciales en el código y en las reglas. Para actualizar una instalación anterior, despliega primero las reglas, después Pages y recarga ambos celulares antes de usar las nuevas categorías.

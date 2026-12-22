@@ -582,6 +582,22 @@ dialog {
 .gate h1 {
   margin-top: 30px;
 }
+.gate .remember {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gate .remember input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--purple);
+}
 .gate .panel button {
   width: 100%;
   margin-top: 16px;

@@ -1,9 +1,14 @@
-import { readFile } from 'node:fs/promises'
-import { test, expect, type Page } from '@playwright/test'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium, test, expect, type Page } from '@playwright/test'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 
-async function signIn(page: Page, email: string, create = false) {
+async function signIn(page: Page, email: string, create = false, remember = true) {
   await page.goto('/')
+  const option = page.getByLabel('Mantener mi sesión iniciada')
+  await expect(option).toBeChecked()
+  if (!remember) await option.uncheck()
   const popup = page.waitForEvent('popup')
   await page.getByText('Continuar con Google').click()
   const google = await popup
@@ -27,7 +32,8 @@ async function fits(page: Page) {
 test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y cierre de sesión', async ({
   browser,
 }) => {
-  const one = await browser.newPage({ viewport: { width: 360, height: 740 } })
+  const device = await browser.newContext({ viewport: { width: 360, height: 740 } })
+  const one = await device.newPage()
   const two = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await one.goto('/')
   await expect(one).toHaveTitle('Dpto 313 Vistamar')
@@ -64,6 +70,8 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   )
   for (const [i, page] of [one, two].entries()) {
     await signIn(page, emails[i])
+    await expect(page.getByText('Casa de prueba')).toBeVisible()
+    await page.reload()
     await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible()
     await expect(page.getByText('Casa de prueba')).toBeVisible()
     await page.getByRole('button', { name: 'Guía de uso' }).click()
@@ -249,6 +257,15 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   await two.getByText('Guardar', { exact: true }).click()
   await expect(two.getByText('Están al día')).toBeVisible()
   await expect(two.locator('.lead strong')).toHaveText(/^(?:-\$|\$-)5\.000$/)
+  // A new window in the same browser profile restores the account without a Google popup.
+  const reopened = await device.newPage()
+  await reopened.goto('/')
+  await expect(reopened.getByText('Crédito de prueba')).toHaveCount(2)
+  expect(
+    await reopened.evaluate(async () =>
+      (await indexedDB.databases()).some((db) => db.name?.includes('firestore')),
+    ),
+  ).toBe(false)
   await env.withSecurityRulesDisabled(async (ctx) =>
     ctx
       .firestore()
@@ -258,9 +275,82 @@ test('Google emulado, dos celulares, conflicto, archivo, deuda, presupuesto y ci
   await expect(two.getByText(/Sin acceso al hogar/)).toBeVisible()
   await expect(two.getByText('Crédito de prueba')).toHaveCount(0)
   await expect(two.getByText('Casa de prueba')).toHaveCount(0)
+  await two.reload()
+  await expect(two.getByText('Continuar con Google')).toBeVisible()
+  await expect(two.getByText('Casa de prueba')).toHaveCount(0)
   await env.cleanup()
   await one.getByLabel('Cuenta del hogar').click()
   await one.getByText('Cerrar sesión').click()
   await expect(one.getByText('Continuar con Google')).toBeVisible()
   await expect(one.getByText('Crédito de prueba')).toHaveCount(0)
+  await expect(reopened.getByText('Continuar con Google')).toBeVisible()
+  await expect(reopened.getByText('Crédito de prueba')).toHaveCount(0)
+  await reopened.close()
+  await one.reload()
+  await expect(one.getByText('Continuar con Google')).toBeVisible()
+  // A shared device can opt out and lose the session on refresh.
+  await signIn(one, emails[0], false, false)
+  await expect(one.getByText('Casa de prueba')).toBeVisible()
+  await one.reload()
+  await expect(one.getByText('Continuar con Google')).toBeVisible()
+  await expect(one.getByText('Casa de prueba')).toHaveCount(0)
+  await device.close()
+})
+
+test('El perfil recuerda la cuenta al reiniciar el navegador y vuelve a verificar el acceso', async ({
+  baseURL,
+}) => {
+  const profile = await mkdtemp(join(tmpdir(), 'hogar-emulado-'))
+  const open = () =>
+    chromium.launchPersistentContext(profile, {
+      executablePath: process.env.CHROMIUM_PATH || undefined,
+      baseURL,
+      viewport: { width: 360, height: 740 },
+    })
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-hogar',
+    firestore: { host: '127.0.0.1', port: 8180 },
+  })
+  let context = await open()
+  try {
+    const page = await context.newPage()
+    const email = 'reinicio@example.invalid'
+    const response = page.waitForResponse(
+      (r) => r.url().includes('accounts:signInWithIdp') && r.request().method() === 'POST',
+    )
+    await signIn(page, email, true)
+    const uid = (await (await response).json()).localId
+    await expect(page.getByText(/Sin acceso al hogar/)).toBeVisible()
+    const access = (first: string) =>
+      env.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .doc('config/access')
+          .set({ uids: [first, 'otro'], names: ['Sol', 'Luz'], homeName: 'Casa de reinicio' })
+      })
+    await access(uid)
+    await signIn(page, email)
+    await expect(page.getByText('Casa de reinicio')).toBeVisible()
+    await context.close()
+    context = await open()
+    const second = await context.newPage()
+    await second.goto('/')
+    await expect(second.getByText('Casa de reinicio')).toBeVisible()
+    await second.goto('about:blank')
+    await context.close()
+    await access('')
+    context = await open()
+    const revoked = await context.newPage()
+    await revoked.goto('/')
+    // A signed-out login screen is also correct if the browser already cleared the session.
+    await expect(revoked.getByText('Continuar con Google')).toBeVisible()
+    await expect(revoked.getByText('Casa de reinicio')).toHaveCount(0)
+    await revoked.reload()
+    await expect(revoked.getByText('Continuar con Google')).toBeVisible()
+    await expect(revoked.getByRole('alert')).toHaveCount(0)
+  } finally {
+    await context.close()
+    await env.cleanup()
+    await rm(profile, { recursive: true, force: true })
+  }
 })

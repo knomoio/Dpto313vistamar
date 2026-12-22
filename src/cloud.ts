@@ -1,7 +1,9 @@
 import { initializeApp, deleteApp, type FirebaseOptions } from 'firebase/app'
 import {
   initializeAuth,
+  indexedDBLocalPersistence,
   inMemoryPersistence,
+  setPersistence,
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   signInWithPopup,
@@ -34,12 +36,13 @@ function row<K extends keyof Tables>(snap: DocumentSnapshot) {
 export function connect(
   config: FirebaseOptions,
   emulator: boolean,
-  show: (session: Session | null, error?: string) => void,
+  show: (session: Session | null | undefined, error?: string) => void,
 ) {
   setLogLevel('silent')
   const app = initializeApp(config)
   const auth = initializeAuth(app, {
-    persistence: inMemoryPersistence,
+    // Persist only Firebase Auth. Financial records stay in the memory-only Firestore cache.
+    persistence: [indexedDBLocalPersistence, inMemoryPersistence],
     popupRedirectResolver: browserPopupRedirectResolver,
   })
   const db = initializeFirestore(app, { localCache: memoryLocalCache() })
@@ -51,39 +54,51 @@ export function connect(
   let stopHistory = () => {}
   let stopData = () => {}
   let closed = false
+  let denial: string | undefined
   async function logout() {
     if (closed) return
     closed = true
     stopHistory()
     stopData()
     stopAccess()
-    stopAuth()
-    show(null)
+    show(undefined)
     try {
       await signOut(auth)
-      await deleteApp(app)
-    } finally {
-      location.reload()
+    } catch {
+      closed = false
+      show(null, 'No se pudo cerrar la sesión. Vuelve a intentar antes de dejar este dispositivo.')
+      return
     }
+    stopAuth()
+    await deleteApp(app).finally(() => location.reload())
   }
   const stopAuth = onAuthStateChanged(auth, (user) => {
     stopAccess()
     stopHistory()
     stopData()
+    if (closed) return
     if (!user) {
-      show(null)
+      show(null, denial)
+      denial = undefined
       return
     }
+    // A restored or changed identity must receive fresh authorization from Firestore.
+    show(undefined)
+    const current = () => !closed && auth.currentUser?.uid === user.uid
     function deny() {
+      if (!current()) return
+      stopAccess()
       stopHistory()
       stopData()
-      show(null, 'Sin acceso al hogar. Verifica las dos cuentas autorizadas en Firebase.')
+      show(undefined)
+      denial = 'Sin acceso al hogar. Verifica las dos cuentas autorizadas en Firebase.'
+      void signOut(auth).catch(() => show(null, denial))
     }
     stopAccess = onSnapshot(
       doc(db, 'config/access'),
       { includeMetadataChanges: true },
       (snap) => {
-        if (closed || snap.metadata.fromCache) return
+        if (!current() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return
         const access = snap.data()
         if (
           !access?.uids?.includes(user.uid) ||
@@ -240,6 +255,9 @@ export function connect(
     )
   })
   return {
+    remember(enabled: boolean) {
+      return setPersistence(auth, enabled ? indexedDBLocalPersistence : inMemoryPersistence)
+    },
     async login() {
       try {
         const google = new GoogleAuthProvider()

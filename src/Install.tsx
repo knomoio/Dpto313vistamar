@@ -139,7 +139,7 @@ export function UpdateNotice() {
     <aside role="status" className="appUpdate">
       <div className="flex1">
         <b>Nueva versión disponible</b>
-        <small>Guarda tus cambios. Al actualizar tendrás que volver a ingresar.</small>
+        <small>Guarda tus cambios antes de actualizar.</small>
       </div>
       <button className="link" onClick={() => location.reload()}>
         <RefreshCw size={15} /> Actualizar
